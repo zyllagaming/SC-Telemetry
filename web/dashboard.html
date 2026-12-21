@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-theme="generic">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZG Telemetry Deck · Star Citizen 5.0</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- Subtle Cockpit Caution Edge Pulse (Visual-Only, Zero Audio) -->
+<div id="cautionPulse" aria-hidden="true"></div>
+
+<!-- Startup Splash (ZG + Grok + Made by the Community + CIG Notice) -->
+<div id="splash" title="Click to dismiss">
+  <img src="/img/zg_logo.png" alt="Zylla Gaming Emblem">
+  <h1>ZG Telemetry Deck</h1>
+  <div class="sub">an app brought to you by ZG. (and Grok)</div>
+  <div class="comm">Made by the Community · Display-Only</div>
+  <p class="legal">
+    Independent, unofficial community project; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+    Star Citizen, Roberts Space Industries, and all related images, trademarks, and game content are the property of Cloud Imperium Rights LLC and Cloud Imperium Games.
+  </p>
+</div>
+
+<!-- Persistent Top Bar -->
+<header id="topbar">
+  <div class="tb-left">
+    <div class="brand-mark"><img src="/img/zg_logo.png" alt=""></div>
+    <div class="id-block">
+      <div class="id-top">
+        <div id="shipTitle">Waiting for Telemetry</div>
+        <span id="mmBadge" class="badge" style="display:none">—</span>
+        <span id="modeBadge" class="badge mode-pill">SUIT</span>
+      </div>
+      <div id="shipSub">Local Star Citizen 5.0 Telemetry · Strictly Display-Only</div>
+    </div>
+  </div>
+
+  <!-- Persistent Across All Modes: Credits, Session Counters & CrimeStat -->
+  <div class="tb-persist">
+    <div class="persist-pill credits-pill" title="United Earth Credits Balance">
+      <span class="pp-lbl">CREDITS</span>
+      <span id="topCredits" class="pp-val">— aUEC</span>
+    </div>
+    <div id="topDeltaPill" class="persist-pill delta-pill" title="Session aUEC Delta (since launch)" hidden>
+      <span class="pp-lbl">SESSION Δ</span>
+      <span id="topDeltaVal" class="pp-val">+0 aUEC</span>
+    </div>
+    <div id="topDeathsPill" class="persist-pill deaths-pill" title="Session Deaths &amp; Incapacitations" hidden>
+      <span class="pp-lbl">DEATHS / INCAP</span>
+      <span id="topDeathsVal" class="pp-val">0D · 0I</span>
+    </div>
+    <div id="topCS" class="persist-pill cs-pill cs-clean" title="Current Jurisdiction CrimeStat">
+      <span class="pp-lbl">CRIMESTAT</span>
+      <span id="topCSVal" class="pp-val">CS 0 · CLEAN</span>
+    </div>
+  </div>
+
+  <div class="tb-right">
+    <div class="status-chip"><span id="stDot" class="dot"></span><span id="stTxt">CONNECTING</span></div>
+    <div class="add-wrap">
+      <button id="addElBtn" class="ctl ctl-accent" title="Add or Restore Telemetry Elements">+ Add</button>
+      <div id="addElPopover" class="popover" hidden>
+        <div class="pop-head">
+          <span>Elements · <b id="popModeName">SHIP</b></span>
+          <button id="resetLayoutBtn" class="pop-reset" title="Restore default order &amp; visibility">Reset Layout</button>
+        </div>
+        <div id="addElList" class="pop-list"></div>
+      </div>
+    </div>
+    <select id="modeSel" class="ctl" title="Display Mode">
+      <option value="auto">Mode: Auto</option>
+      <option value="SPACESHIP">Ship</option>
+      <option value="TURRET">Turret</option>
+      <option value="MINING">Mining</option>
+      <option value="SALVAGE">Salvage</option>
+      <option value="GROUND">Ground</option>
+      <option value="ON_FOOT">Suit</option>
+    </select>
+    <select id="themeSel" class="ctl" title="Manufacturer Theme">
+      <option value="auto">Theme: Auto (Mfg)</option>
+      <option value="anvil">Anvil (Liberator MFD)</option>
+      <option value="tumbril">Tumbril (Cyclone MFD)</option>
+      <option value="aegis">Aegis (MFD)</option>
+      <option value="drake">Drake (MFD)</option>
+      <option value="argo">Argo (MFD)</option>
+      <option value="rsi">RSI</option>
+      <option value="crusader">Crusader</option>
+      <option value="origin">Origin</option>
+      <option value="misc">MISC</option>
+      <option value="mirai">Mirai</option>
+      <option value="cnou">CNOU</option>
+      <option value="greycat">Greycat</option>
+      <option value="esperia">Esperia</option>
+      <option value="banu">Banu</option>
+      <option value="aopoa">Aopoa</option>
+      <option value="gatac">Gatac</option>
+      <option value="generic">Generic Suit</option>
+    </select>
+    <button id="hcBtn" class="ctl" title="High-Contrast / Colorblind-Safe Mode">HC</button>
+    <button id="demoBtn" class="ctl" title="Toggle Demo Mode">Demo</button>
+    <button id="aboutBtn" class="ctl" title="Settings, OBS Overlays &amp; About">Settings</button>
+    <button id="quitBtn" class="ctl ctl-danger" title="Quit ZG Telemetry and stop background process">
+      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v5"/><path d="M4.5 4.2a5.2 5.2 0 1 0 7 0"/></svg>
+      <span>Quit</span>
+    </button>
+  </div>
+</header>
+
+<!-- Demo Scene Switcher (visible only in Demo Mode) -->
+<div id="demoBar">
+  <span class="demo-lbl">DEMO SCENES:</span>
+  <button class="sc-btn" data-sc="anvil">Anvil Atmo PFD</button>
+  <button class="sc-btn" data-sc="turret">Turret Gunner</button>
+  <button class="sc-btn" data-sc="cyclone">Tumbril Cyclone</button>
+  <button class="sc-btn" data-sc="standby">Standby Screen</button>
+  <button class="sc-btn" data-sc="quantum">Quantum Jump</button>
+  <button class="sc-btn" data-sc="aegis">Aegis Combat</button>
+  <button class="sc-btn" data-sc="argo">Argo Mining</button>
+  <button class="sc-btn" data-sc="salvage">Drake Salvage</button>
+  <button class="sc-btn" data-sc="ursa">Ursa Rover</button>
+  <button class="sc-btn" data-sc="onfoot">Exo-Suit</button>
+  <select id="demoMoreSel" class="ctl" style="font-size:11px;padding:2px 6px">
+    <option value="">All Ships…</option>
+  </select>
+</div>
+
+<!-- Reconnect / Auth Banner -->
+<div id="alertBanner">
+  <span id="alertMsg">Waiting for Star Citizen on 127.0.0.1:2942...</span>
+  <div class="alert-actions">
+    <button id="alertDemoBtn" class="ctl">Launch Demo</button>
+    <button id="alertSetupBtn" class="ctl">Passphrase Setup</button>
+  </div>
+</div>
+
+<!-- Main Modular Telemetry Workspace -->
+<main id="main">
+  <!-- Visual-Only Master Caution / Warning Banner (Zero Audio) -->
+  <div id="masterCaution" class="mc-banner" hidden></div>
+  <div id="grid" class="grid"></div>
+</main>
+
+<!-- Rotating Screenshot Standby & Loading Screen (Zylla Gaming Branded) -->
+<div id="standbyOverlay" aria-hidden="true">
+  <div class="sb-slides">
+    <div id="sbSlideA" class="sb-slide active" style="background-image:url('/standby/01.jpg')"></div>
+    <div id="sbSlideB" class="sb-slide" style="background-image:url('/standby/02.jpg')"></div>
+  </div>
+  <div class="sb-vignette"></div>
+  <div class="sb-content">
+    <div class="sb-card">
+      <div class="sb-accent-bar"></div>
+      <div class="sb-brand-row">
+        <img src="/img/zg_logo.png" alt="Zylla Gaming" class="sb-logo">
+        <div>
+          <div class="sb-kicker">ZYLLA GAMING · STAR CITIZEN</div>
+          <h2 class="sb-title">TELEMETRY DECK</h2>
+        </div>
+      </div>
+      <div class="sb-status-row">
+        <span id="sbPulseDot" class="sb-dot"></span>
+        <span id="sbStatusLabel" class="sb-status-txt">STANDBY · WAITING FOR TELEMETRY</span>
+      </div>
+      <div class="sb-meta">
+        <span>Passphrase: <b id="sbPassFrom">auto-detecting…</b></span>
+        <span>·</span>
+        <span>Local-Only · Display-Only</span>
+      </div>
+      <div class="sb-actions">
+        <button id="sbDemoBtn" class="sb-btn sb-btn-primary">Launch Demo Mode</button>
+        <button id="sbSettingsBtn" class="sb-btn">Settings &amp; About</button>
+        <button id="sbQuitBtn" class="sb-btn sb-btn-danger">Quit App</button>
+      </div>
+      <div class="sb-dots" id="sbDots" aria-hidden="true">
+        <i class="on"></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="sb-foot">
+        <img src="/img/made_by_the_community_white.png" alt="Star Citizen Made By The Community" class="sb-mbtc-logo">
+        <div class="sb-foot-txt">
+          <div class="sb-credit">an app brought to you by ZG. (and Grok)</div>
+          <div class="sb-tm">Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Screen Animated Quantum Travel Takeover -->
+<div id="qtOverlay" aria-hidden="true">
+  <div class="qt-bg-rings" aria-hidden="true">
+    <svg viewBox="0 0 600 600" fill="none">
+      <circle cx="300" cy="300" r="260" stroke="currentColor" stroke-width="1" stroke-dasharray="10 14" opacity=".22"/>
+      <circle cx="300" cy="300" r="195" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 10" opacity=".32"/>
+      <circle cx="300" cy="300" r="130" stroke="currentColor" stroke-width="2" opacity=".4"/>
+    </svg>
+  </div>
+  <div class="qt-top">
+    <div class="qt-brand">
+      <span class="qt-dot"></span>
+      <span>QUANTUM TRAVEL ENGAGED</span>
+      <span id="qtShipName" class="qt-ship">—</span>
+    </div>
+    <button id="qtPeekBtn" class="ctl">Peek Instruments</button>
+  </div>
+  <div class="qt-center">
+    <div class="qt-icon-wrap" aria-hidden="true">
+      <svg viewBox="0 0 120 120" fill="none">
+        <polygon points="60,8 106,34 106,86 60,112 14,86 14,34" stroke="currentColor" stroke-width="2.5" opacity=".45"/>
+        <path d="M60 22 L92 60 L60 98 L28 60 Z" stroke="currentColor" stroke-width="2" opacity=".75"/>
+        <path d="M44 68 L60 36 L76 68 L60 59 Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="qt-lbl">DESTINATION</div>
+    <div id="qtDest" class="qt-dest">—</div>
+    <div class="qt-metrics">
+      <div class="qt-m">
+        <div class="qt-m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <div class="qt-m-lbl">ESTIMATED ARRIVAL</div>
+        <div id="qtEta" class="qt-m-val accent">—</div>
+      </div>
+      <div class="qt-m">
+        <div class="qt-m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M15 6l6 6-6 6"/></svg>
+        </div>
+        <div class="qt-m-lbl">DISTANCE REMAINING</div>
+        <div id="qtDist" class="qt-m-val">—</div>
+      </div>
+      <div class="qt-m">
+        <div class="qt-m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        </div>
+        <div class="qt-m-lbl">QUANTUM FUEL</div>
+        <div id="qtFuel" class="qt-m-val">—</div>
+      </div>
+      <div class="qt-m">
+        <div class="qt-m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/></svg>
+        </div>
+        <div class="qt-m-lbl">TRANSIT VELOCITY</div>
+        <div id="qtSpd" class="qt-m-val">—</div>
+      </div>
+    </div>
+    <div class="qt-bar-wrap">
+      <div class="qt-bar-track"><div id="qtBarFill" class="qt-bar-fill"></div></div>
+      <div class="qt-bar-sub"><span>QUANTUM DRIVE LOCKED · SPOOL 100%</span><span id="qtPctLbl">IN TRANSIT</span></div>
+    </div>
+  </div>
+</div>
+<button id="qtReturnPill" class="ctl ctl-accent" hidden>Return to Quantum View</button>
+
+<!-- Clean Shutdown Confirmation Overlay -->
+<div id="shutdownOverlay" hidden>
+  <div class="sd-card">
+    <img src="/img/zg_logo.png" alt="Zylla Gaming">
+    <h2>ZG Telemetry Stopped</h2>
+    <p>All background processes have shut down cleanly. You can close this window.</p>
+  </div>
+</div>
+
+<!-- Compact Bottom Telemetry Ribbon (Local Dashboard Only, never in OBS; NO player name) -->
+<footer id="ribbon">
+  <div class="rib-group">
+    <span class="rib-item"><span class="rib-k">FPS</span><b id="ribFps">—</b></span>
+    <span class="rib-item"><span class="rib-k">FRAME</span><b id="ribMs">—</b></span>
+    <span class="rib-item"><span class="rib-k">PING</span><b id="ribPing">—</b></span>
+    <span class="rib-item"><span class="rib-k">SRV FPS</span><b id="ribSrv">—</b></span>
+    <span class="rib-item rib-shard"><span class="rib-k">SHARD</span><b id="ribShard">—</b></span>
+  </div>
+  <div class="rib-group rib-right">
+    <span id="ribVer" class="rib-muted">v4.0.1</span>
+  </div>
+</footer>
+
+<!-- Settings, Session Counters, OBS Overlays & About Modal -->
+<div id="aboutModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">ZG Telemetry Deck · Settings &amp; About</div>
+        <div class="modal-sub">an app brought to you by ZG. (and Grok) · Made by the Community</div>
+      </div>
+      <button id="closeModal" class="ctl">Close</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Session Counters (Web & OBS) -->
+      <div class="m-sec">
+        <div class="m-sec-head">
+          <h3>Session Counters (Web &amp; OBS)</h3>
+          <button id="resetSessionBtn" class="ctl">Reset Session Counters</button>
+        </div>
+        <p class="m-note">Independently toggle live Session aUEC Delta and Session Deaths/Incapacitations for your local web dashboard and your OBS Browser Source overlay. Saved to <code>config.json</code>.</p>
+        <div class="check-grid">
+          <label class="toggle-row">
+            <input type="checkbox" id="chkWebDelta" checked>
+            <span><strong>Web Dashboard:</strong> Show Session aUEC Delta</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkWebDeaths" checked>
+            <span><strong>Web Dashboard:</strong> Show Session Deaths / Incap</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkObsDelta">
+            <span><strong>OBS Overlay (/chyron):</strong> Show Session aUEC Delta</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkObsDeaths">
+            <span><strong>OBS Overlay (/chyron):</strong> Show Session Deaths / Incap</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- OBS Browser Source Overlays -->
+      <div class="m-sec">
+        <h3>OBS Browser Source Overlays (1920×1080 Transparent)</h3>
+        <p class="m-note">Add a Browser Source in OBS Studio (1920×1080) using one of these local URLs. Shows active mode, tracked mission/objectives, location, optional session counters, and morphs into a jump-only banner during Quantum Travel. <strong>Shard name &amp; ID are never shown on OBS overlays.</strong></p>
+        <div class="obs-rows">
+          <div class="obs-row">
+            <div><div class="obs-lbl">Top-Center Chyron (Recommended)</div><code id="obsTopUrl">http://127.0.0.1:8765/chyron?pos=top</code></div>
+            <button class="ctl copy-btn" data-copy="obsTopUrl">Copy URL</button>
+          </div>
+          <div class="obs-row">
+            <div><div class="obs-lbl">Bottom-Center Chyron</div><code id="obsBotUrl">http://127.0.0.1:8765/chyron?pos=bottom</code></div>
+            <button class="ctl copy-btn" data-copy="obsBotUrl">Copy URL</button>
+          </div>
+          <div class="obs-row">
+            <div><div class="obs-lbl">Top-Center Always Visible (Test/Preview)</div><code id="obsPrevUrl">http://127.0.0.1:8765/chyron?pos=top&amp;autohide=0</code></div>
+            <button class="ctl copy-btn" data-copy="obsPrevUrl">Copy URL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Alerts & Connection -->
+      <div class="m-sec">
+        <h3>Cockpit Alerts &amp; Connection</h3>
+        <label class="toggle-row" style="margin-bottom:10px">
+          <input type="checkbox" id="pulseToggle" checked>
+          <span><strong>Visual-Only Cockpit Caution Edge Pulse</strong> — soft screen-edge glow on major warnings, low shields (&lt;25%), stall stick-shaker, or Quantum spool/arrival. Zero audio.</span>
+        </label>
+        <div class="m-kv"><span>Passphrase Source:</span><b id="passFromTxt">—</b></div>
+        <div class="pass-row">
+          <input id="passInput" type="password" placeholder="Optional manual telemetry passphrase (memory-only)">
+          <button id="savePassBtn" class="ctl ctl-accent">Apply</button>
+        </div>
+        <div class="m-foot-row">
+          <span class="m-note">Diagnostics: <a href="/api/raw" target="_blank" style="color:var(--accent)">/api/raw</a> (local-only)</span>
+          <button id="modalQuitBtn" class="ctl ctl-danger">Quit ZG Telemetry (Stops Background Process)</button>
+        </div>
+      </div>
+
+      <!-- About & Zylla Gaming Community Links -->
+      <div class="m-sec m-about">
+        <div class="about-hero">
+          <img src="/img/zg_logo.png" alt="Zylla Gaming Emblem" class="about-logo">
+          <div>
+            <div class="about-brand">Zylla Gaming · ZG Telemetry Deck v4.0.2</div>
+            <div class="about-sub">an app brought to you by ZG. (and Grok) · Made by the Community</div>
+          </div>
+        </div>
+        <div class="social-grid">
+          <a class="soc-link soc-twitch" href="https://www.twitch.tv/zyllagaming" target="_blank" rel="noopener">
+            <span class="soc-tag">TWITCH</span><span>twitch.tv/zyllagaming</span>
+          </a>
+          <a class="soc-link soc-yt" href="https://www.youtube.com/@ZyllaGaming" target="_blank" rel="noopener">
+            <span class="soc-tag">YOUTUBE</span><span>@ZyllaGaming</span>
+          </a>
+          <a class="soc-link soc-x" href="https://x.com/ZyllaGaming" target="_blank" rel="noopener">
+            <span class="soc-tag">X</span><span>@ZyllaGaming</span>
+          </a>
+          <a class="soc-link soc-rumble" href="https://rumble.com/c/c-7723497" target="_blank" rel="noopener">
+            <span class="soc-tag">RUMBLE</span><span>rumble.com/c/c-7723497</span>
+          </a>
+        </div>
+        <div class="ref-box">
+          <div>
+            <div class="ref-lbl">Star Citizen Referral Code:</div>
+            <a class="ref-code-link" href="https://robertsspaceindustries.com/enlist?referral=STAR-3GDR-6JJ9" target="_blank" rel="noopener">
+              <code id="scRefCode">STAR-3GDR-6JJ9</code>
+            </a>
+          </div>
+          <button class="ctl copy-btn" data-copy="scRefCode">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="m-sec m-legal">
+        <p><strong>Strictly Display-Only (CIG Sec. 4) &amp; Local-Only (CIG Sec. 5):</strong> Reads Star Citizen 5.0's local <code>TelemetryStream</code> on <code>127.0.0.1:2942</code>. Never sends game actions, never phones home, and uses zero ripped game assets.</p>
+        <p style="margin-top:6px">Independent, unofficial community project; neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games. Star Citizen, Roberts Space Industries, and all related images, trademarks, and game content are the property of Cloud Imperium Rights LLC and Cloud Imperium Games.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

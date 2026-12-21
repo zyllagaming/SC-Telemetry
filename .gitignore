@@ -1,0 +1,17 @@
+# Build output (the .exe is published on GitHub Releases, not committed)
+dist_win/ZG_SC_Telemetry.exe
+*.exe
+
+# Local runtime config (may contain your passphrase / game paths)
+config.json
+dist_win/config.json
+
+# Local preview screenshots
+preview_*.png
+
+# Old local backup folder (unused)
+web_backup_landscape/
+
+# OS / editor cruft
+Thumbs.db
+.DS_Store

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en" data-theme="generic">
+<head>
+<meta charset="utf-8">
+<title>ZG Telemetry Chyron · OBS Browser Source</title>
+<style>
+@font-face{font-family:'Barlow Condensed';src:url('/fonts/BarlowCondensed-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Barlow Condensed';src:url('/fonts/BarlowCondensed-Bold.ttf');font-weight:700}
+@font-face{font-family:'Barlow Condensed';src:url('/fonts/BarlowCondensed-Black.ttf');font-weight:900}
+@font-face{font-family:'Barlow';src:url('/fonts/Barlow-Medium.ttf');font-weight:500}
+
+:root{
+  --accent:#5eead4;--accent-dim:rgba(94,234,212,.16);--bg:rgba(9,14,18,.88);
+  --border:rgba(94,234,212,.55);--text:#f2f8fb;--muted:#8fa7b8;
+  --good:#34d399;--warn:#f5c542;--crit:#f24848;--pill-fg:#071411;
+}
+[data-theme="anvil"]{--accent:#5ef2c6;--accent-dim:rgba(94,242,198,.18);--bg:rgba(9,19,18,.90);--border:rgba(94,242,198,.68);--muted:#73a095;--good:#5ef2c6}
+[data-theme="aegis"]{--accent:#38e4ff;--accent-dim:rgba(56,228,255,.16);--bg:rgba(6,15,28,.90);--border:rgba(56,228,255,.65);--muted:#7eb5cc}
+[data-theme="drake"]{--accent:#ff9500;--accent-dim:rgba(255,149,0,.18);--bg:rgba(18,12,7,.90);--border:rgba(255,149,0,.65);--muted:#c49a74}
+[data-theme="argo"]{--accent:#ff7a00;--accent-dim:rgba(255,122,0,.18);--bg:rgba(18,23,30,.90);--border:rgba(255,184,0,.65);--muted:#9aa8b8}
+[data-theme="rsi"]{--accent:#38bdf8;--accent-dim:rgba(56,189,248,.16);--bg:rgba(10,18,32,.90);--border:rgba(56,189,248,.62);--muted:#8fa9c4}
+[data-theme="crusader"]{--accent:#5cc8ff;--accent-dim:rgba(92,200,255,.16);--bg:rgba(12,22,36,.90);--border:rgba(92,200,255,.62)}
+[data-theme="origin"]{--accent:#e0c088;--accent-dim:rgba(224,192,136,.16);--bg:rgba(14,16,20,.90);--border:rgba(224,192,136,.58)}
+[data-theme="tumbril"]{--accent:#4cc8f0;--accent-dim:rgba(224,90,43,.22);--bg:rgba(18,20,23,.92);--border:rgba(217,120,40,.78);--muted:#a6acb5;--good:#4cc8f0;--warn:#f59e0b;--crit:#e05a2b;--pill-fg:#0d1014}
+[data-theme="greycat"]{--accent:#facc15;--accent-dim:rgba(250,204,21,.18);--bg:rgba(20,20,14,.90);--border:rgba(250,204,21,.62)}
+[data-theme="esperia"]{--accent:#ff6b57;--accent-dim:rgba(255,107,87,.18);--bg:rgba(22,9,12,.90);--border:rgba(255,107,87,.62)}
+[data-theme="banu"]{--accent:#e6b84c;--accent-dim:rgba(230,184,76,.18);--bg:rgba(18,20,14,.90);--border:rgba(230,184,76,.62)}
+[data-theme="mirai"]{--accent:#00f0ff;--accent-dim:rgba(0,240,255,.16);--bg:rgba(10,12,20,.90);--border:rgba(0,240,255,.62)}
+[data-theme="misc"]{--accent:#64b5d6;--accent-dim:rgba(100,181,214,.16);--bg:rgba(14,20,26,.90);--border:rgba(100,181,214,.62)}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;background:transparent;overflow:hidden;
+  font-family:'Barlow',system-ui,sans-serif;color:var(--text);
+}
+.stage{
+  position:fixed;inset:0;display:flex;justify-content:center;padding:18px 28px;pointer-events:none;
+}
+.stage.pos-top{align-items:flex-start}
+.stage.pos-bottom{align-items:flex-end}
+
+#bar{
+  width:min(1520px,100%);min-height:80px;
+  background:var(--bg);border:1.5px solid var(--border);border-top:3px solid var(--accent);
+  border-radius:7px;box-shadow:0 12px 34px rgba(0,0,0,.62),inset 0 0 24px rgba(0,0,0,.35);
+  backdrop-filter:blur(8px);padding:10px 18px;
+  display:flex;align-items:center;gap:18px;
+  transition:opacity .32s ease,transform .32s ease,border-color .28s ease;
+}
+#bar.hidden{opacity:0;transform:translateY(-14px)}
+.stage.pos-bottom #bar.hidden{transform:translateY(14px)}
+
+.logo{
+  width:42px;height:42px;border-radius:5px;border:1px solid var(--border);
+  background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex:none;
+}
+.logo img{width:38px;height:38px;object-fit:contain;filter:brightness(1.18) contrast(1.1)}
+
+/* Normal Chyron Layout */
+.normal-view{display:flex;align-items:center;gap:18px;flex:1 1 auto;min-width:0}
+#bar.qt-mode .normal-view{display:none}
+
+.sec-id{flex:0 0 300px;min-width:0;border-right:1px solid rgba(255,255,255,.12);padding-right:16px}
+.id-row{display:flex;align-items:center;gap:8px}
+.mode-badge{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:12px;letter-spacing:.12em;
+  text-transform:uppercase;padding:2px 8px;border-radius:3px;
+  background:var(--accent);color:var(--pill-fg);
+}
+.mm-badge{
+  font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:11px;letter-spacing:.1em;
+  padding:2px 7px;border-radius:3px;border:1px solid var(--border);color:var(--accent);background:var(--accent-dim);
+}
+.mm-badge.scm{color:#ffb020;border-color:rgba(255,176,32,.6);background:rgba(255,176,32,.16)}
+.ship-name{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:21px;letter-spacing:.03em;
+  text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;
+}
+.mini-bars{display:flex;gap:10px;margin-top:4px}
+.mb{flex:1;min-width:0}
+.mb-t{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
+.mb-t b{color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:11px}
+.mb-tr{height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.mb-tr i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+.mb-tr i.warn{background:var(--warn)}
+.mb-tr i.crit{background:var(--crit)}
+
+.sec-mission{flex:1 1 auto;min-width:0}
+.k-lbl{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.prog-pill{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:11px;padding:1px 7px;border-radius:3px;
+  background:var(--accent-dim);border:1px solid var(--border);color:var(--accent);
+}
+.m-title{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:20px;letter-spacing:.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;
+}
+.m-obj{
+  font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;
+}
+
+/* Optional Session Counters Section (Toggled via Settings or ?delta=1&deaths=1) */
+.sec-session{
+  display:flex;flex-direction:column;gap:5px;flex:0 0 auto;
+  border-left:1px solid rgba(255,255,255,.12);padding-left:16px;
+}
+.sec-session[hidden]{display:none}
+.sess-pill{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:3px 9px;border-radius:4px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.14);min-width:162px;
+}
+.sess-k{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sess-v{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:15px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.sess-v.good{color:var(--good)}
+.sess-v.warn{color:var(--warn)}
+.sess-v.crit{color:var(--crit)}
+
+.sec-loc{
+  flex:0 0 260px;min-width:0;border-left:1px solid rgba(255,255,255,.12);padding-left:16px;text-align:right;
+}
+.loc-main{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:.03em;
+  color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;
+}
+.loc-sub{
+  font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;
+}
+.cs-tag{
+  display:none;margin-top:4px;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:11px;
+  letter-spacing:.1em;padding:1px 7px;border-radius:3px;background:rgba(242,72,72,.2);
+  border:1px solid var(--crit);color:#ffd5d5;
+}
+
+/* Jump-Only Quantum Travel Chyron */
+.qt-view{display:none;align-items:center;gap:22px;flex:1 1 auto;min-width:0}
+#bar.qt-mode .qt-view{display:flex}
+.qt-pill{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:14px;letter-spacing:.14em;
+  padding:5px 12px;border-radius:4px;background:var(--accent);color:var(--pill-fg);flex:none;
+}
+.qt-dest-box{flex:1 1 auto;min-width:0}
+.qt-dest-lbl{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.qt-dest-val{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:26px;letter-spacing:.04em;
+  text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.qt-bar-tr{height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:4px}
+.qt-bar-fl{height:100%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .35s ease}
+.qt-stat{text-align:right;flex:none;min-width:112px;border-left:1px solid rgba(255,255,255,.12);padding-left:16px}
+.qt-stat .k{font-size:10px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.qt-stat .v{
+  font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:24px;letter-spacing:.03em;
+  font-variant-numeric:tabular-nums;margin-top:1px;
+}
+.qt-stat .v.accent{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="stage" class="stage pos-top">
+  <div id="bar" class="hidden">
+    <div class="logo"><img src="/img/zg_logo.png" alt="ZG"></div>
+
+    <!-- Standard All-Mode Chyron -->
+    <div class="normal-view">
+      <div class="sec-id">
+        <div class="id-row">
+          <span id="modeBadge" class="mode-badge">PILOT</span>
+          <span id="mmBadge" class="mm-badge" style="display:none">NAV</span>
+        </div>
+        <div id="shipName" class="ship-name">—</div>
+        <div class="mini-bars">
+          <div class="mb"><div class="mb-t"><span id="b1L">SHLD</span><b id="b1V">—</b></div><div class="mb-tr"><i id="b1F"></i></div></div>
+          <div class="mb"><div class="mb-t"><span id="b2L">HULL</span><b id="b2V">—</b></div><div class="mb-tr"><i id="b2F"></i></div></div>
+        </div>
+      </div>
+
+      <div class="sec-mission">
+        <div class="k-lbl"><span>TRACKED MISSION</span><span id="mProg" class="prog-pill" style="display:none">0/0</span></div>
+        <div id="mTitle" class="m-title">No Active Contract</div>
+        <div id="mObj" class="m-obj">Free Flight · Monitoring Local Telemetry</div>
+      </div>
+
+      <div id="secSession" class="sec-session" hidden>
+        <div id="obsDeltaRow" class="sess-pill" hidden>
+          <span class="sess-k">SESSION Δ</span>
+          <span id="obsDeltaVal" class="sess-v good">+0 aUEC</span>
+        </div>
+        <div id="obsDeathsRow" class="sess-pill" hidden>
+          <span class="sess-k">DEATHS/INCAP</span>
+          <span id="obsDeathsVal" class="sess-v">0D · 0I</span>
+        </div>
+      </div>
+
+      <div class="sec-loc">
+        <div class="k-lbl" style="justify-content:flex-end">LOCATION</div>
+        <div id="locMain" class="loc-main">—</div>
+        <div id="locSub" class="loc-sub">—</div>
+        <span id="csTag" class="cs-tag">CRIMESTAT 1</span>
+      </div>
+    </div>
+
+    <!-- Jump-Only Quantum Travel Chyron -->
+    <div class="qt-view">
+      <div class="qt-pill">◈ QUANTUM TRAVEL</div>
+      <div class="qt-dest-box">
+        <div class="qt-dest-lbl">DESTINATION</div>
+        <div id="qDest" class="qt-dest-val">—</div>
+        <div class="qt-bar-tr"><div id="qBar" class="qt-bar-fl"></div></div>
+      </div>
+      <div class="qt-stat"><div class="k">JUMP TIME</div><div id="qEta" class="v accent">—</div></div>
+      <div class="qt-stat"><div class="k">REMAINING</div><div id="qDist" class="v">—</div></div>
+      <div class="qt-stat"><div class="k">QT FUEL</div><div id="qFuel" class="v">—</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// HARD PRIVACY RULE: OBS Chyron NEVER displays shard_name or shard_id.
+(() => {
+  const P = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const pos = (P.get('pos') || 'top').toLowerCase();
+  $('stage').className = 'stage ' + (pos === 'bottom' ? 'pos-bottom' : 'pos-top');
+  const autohide = P.get('autohide') !== '0';
+  const themeForced = P.get('theme') || 'auto';
+  const scene = P.get('scene') || '';
+  const qDelta = P.get('delta');
+  const qDeaths = P.get('deaths');
+  let qtPeakKm = 0;
+
+  const pct = x => (x == null || isNaN(x)) ? '—' : Math.round(Math.max(0, Math.min(1, x)) * 100) + '%';
+  const gPct = g => (!g || !g.max) ? null : Math.max(0, Math.min(1, g.cur / g.max));
+  const etaFmt = sec => {
+    if (sec == null || isNaN(sec)) return '—';
+    const s = Math.max(0, Math.round(sec));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+  const distKmFmt = km => {
+    if (km == null || isNaN(km)) return '—';
+    if (km >= 1000000) return (km / 1000000).toFixed(2) + ' Gm';
+    if (km >= 1000) return (km / 1000).toFixed(1) + ' Mm';
+    return Math.round(km).toLocaleString('en-US') + ' km';
+  };
+  const deltaFmt = v => {
+    if (v == null || isNaN(v)) return '+0 aUEC';
+    const n = Math.round(v);
+    return (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('en-US') + ' aUEC';
+  };
+  const setBar = (fillEl, val) => {
+    const w = val == null ? 0 : Math.round(Math.max(0, Math.min(1, val)) * 100);
+    fillEl.style.width = w + '%';
+    fillEl.className = val == null ? '' : (val < 0.25 ? 'crit' : val < 0.5 ? 'warn' : '');
+  };
+
+  function mfgToTheme(mfg, cls) {
+    const s = ((mfg || '') + ' ' + (cls || '')).toLowerCase();
+    for (const k of ['anvil','aegis','drake','argo','crusader','origin','mirai','misc','tumbril','greycat','esperia','banu']) {
+      if (s.includes(k)) return k;
+    }
+    if (s.includes('anvl')) return 'anvil';
+    if (s.includes('aegs')) return 'aegis';
+    if (s.includes('tmbl')) return 'tumbril';
+    if (s.includes('roberts space') || s.includes('rsi')) return 'rsi';
+    return 'generic';
+  }
+
+  const GROUND_RE = /(URSA|NURSA|LYNX|CYCLONE|NOVA|STORM|ROC|PULSE|MULE|STV|PTV|SPARTAN|CENTURION|BALLISTA|RANGER|NOX|DRAGONFLY|HOVERQUAD|ROVER|BUGGY|TANK)/i;
+  function resolveMode(s) {
+    const a = s.actor;
+    const v = s.vehicle;
+    if (s.turret || (a && (a.crewRole === 'GUNNER' || a.operatorMode === 'TURRET'))) return 'TURRET';
+    if (a && a.locomotion === 'EVA') return 'EVA';
+    if (v && (v.name || v.className || v.type)) {
+      const op = (a && a.operatorMode) || '';
+      const cls = ((v.className || '') + ' ' + (v.name || '')).toUpperCase();
+      if (op === 'MINING' || (!op && /(PROSPECTOR|MOLE|ROC|GOLEM)/.test(cls))) return 'MINING';
+      if (op === 'SALVAGE' || (!op && /(VULTURE|RECLAIMER|FORTUNE)/.test(cls))) return 'SALVAGE';
+      if (v.type === 'GROUND' || v.type === 'GRAVLEV' || v.type === 'BOAT' || GROUND_RE.test(cls)) return 'GROUND';
+      return 'PILOT';
+    }
+    return 'SUIT';
+  }
+
+  function render(s) {
+    const bar = $('bar');
+    const live = s.source === 'demo' || s.status === 'live';
+    const inMenu = s.game && (s.game.state === 'FRONT_END' || s.game.state === 'LOADING');
+    const visible = live && !inMenu && (!autohide || s.showChyron);
+    bar.classList.toggle('hidden', !visible);
+    if (!visible) return;
+
+    const v = s.vehicle;
+    const a = s.actor;
+    const mode = resolveMode(s);
+    const th = themeForced === 'auto'
+      ? (v && mode !== 'SUIT' && mode !== 'EVA' ? mfgToTheme(v.manufacturer, v.className || v.name) : 'generic')
+      : themeForced;
+    document.documentElement.setAttribute('data-theme', th);
+
+    // Dynamic Quantum Travel Morph Mode
+    const q = v && v.quantum;
+    const inQT = Boolean(q && q.state === 'TRAVELING');
+    bar.classList.toggle('qt-mode', inQT);
+    if (inQT) {
+      if (q.remainKm != null && q.remainKm > qtPeakKm) qtPeakKm = q.remainKm;
+      const prog = (qtPeakKm > 0 && q.remainKm != null && qtPeakKm > q.remainKm)
+        ? Math.max(12, Math.min(99, Math.round((1 - q.remainKm / qtPeakKm) * 100)))
+        : (q.eta != null ? Math.max(20, Math.min(92, Math.round(100 - (q.eta / 65) * 100))) : 64);
+      $('qDest').textContent = q.dest || 'QUANTUM DESTINATION';
+      $('qEta').textContent = etaFmt(q.eta);
+      $('qDist').textContent = distKmFmt(q.remainKm);
+      $('qFuel').textContent = pct(v.qtFuel);
+      $('qBar').style.width = prog + '%';
+      return;
+    }
+    qtPeakKm = 0;
+
+    // Normal All-Mode Chyron (NO "ON-FOOT" labels, NO player name, NO shard)
+    $('modeBadge').textContent = mode;
+    const mm = $('mmBadge');
+    if (v && mode !== 'SUIT' && mode !== 'EVA' && v.masterMode) {
+      mm.style.display = 'inline-block';
+      mm.textContent = v.masterMode === 'NAVIGATION' ? 'NAV' : v.masterMode;
+      mm.className = 'mm-badge ' + (v.masterMode === 'SCM' ? 'scm' : '');
+    } else {
+      mm.style.display = 'none';
+    }
+
+    if (v && mode !== 'SUIT' && mode !== 'EVA') {
+      $('shipName').textContent = v.name || 'Vehicle';
+      $('b1L').textContent = 'SHLD';
+      $('b1V').textContent = pct(v.shieldLevel);
+      setBar($('b1F'), v.shieldLevel);
+      $('b2L').textContent = 'HULL';
+      $('b2V').textContent = pct(v.hull);
+      setBar($('b2F'), v.hull);
+    } else {
+      $('shipName').textContent = 'Exo-Suit Telemetry';
+      const vit = (a && a.vitals) || {};
+      const hp = gPct(vit.health);
+      const o2 = gPct(vit.oxygen);
+      $('b1L').textContent = 'HP';
+      $('b1V').textContent = pct(hp);
+      setBar($('b1F'), hp);
+      $('b2L').textContent = 'O₂';
+      $('b2V').textContent = pct(o2);
+      setBar($('b2F'), o2);
+    }
+
+    const c = a && a.contract;
+    if (c && c.title) {
+      $('mTitle').textContent = c.title;
+      $('mObj').textContent = c.objective || c.giver || 'Contract Active';
+      if (c.total > 0) {
+        $('mProg').style.display = 'inline-block';
+        $('mProg').textContent = c.done + '/' + c.total;
+      } else {
+        $('mProg').style.display = 'none';
+      }
+    } else {
+      $('mTitle').textContent = 'No Tracked Mission';
+      $('mObj').textContent = (v && v.manufacturer) ? v.manufacturer + ' · Active Telemetry' : 'Star Citizen 5.0 Live';
+      $('mProg').style.display = 'none';
+    }
+
+    // Optional Session Counters (Settings checkboxes OR ?delta=1|0&deaths=1|0)
+    const sess = s.session || {};
+    const showDelta = qDelta != null ? (qDelta === '1' || qDelta === 'true') : Boolean(sess.obsDelta);
+    const showDeaths = qDeaths != null ? (qDeaths === '1' || qDeaths === 'true') : Boolean(sess.obsDeaths);
+    $('secSession').hidden = !(showDelta || showDeaths);
+    $('obsDeltaRow').hidden = !showDelta;
+    $('obsDeathsRow').hidden = !showDeaths;
+    if (showDelta) {
+      const d = sess.uecDelta || 0;
+      const el = $('obsDeltaVal');
+      el.textContent = deltaFmt(d);
+      el.className = 'sess-v ' + (d < 0 ? 'crit' : 'good');
+    }
+    if (showDeaths) {
+      const d = sess.deaths || 0;
+      const i = sess.incaps || 0;
+      const el = $('obsDeathsVal');
+      el.textContent = d + 'D · ' + i + 'I';
+      el.className = 'sess-v ' + (d > 0 ? 'crit' : i > 0 ? 'warn' : '');
+    }
+
+    const L = dedupLoc((a && a.location) || []);
+    $('locMain').textContent = L.length ? L[L.length - 1] : 'Deep Space';
+    // Breadcrumb = parent segments + jurisdiction, with consecutive duplicates collapsed
+    // (e.g. "Stanton › microTech" + jurisdiction "microTech" -> "Stanton › microTech").
+    const crumbs = dedupLoc((L.length > 1 ? L.slice(0, -1) : []).concat([(a && a.jurisdiction) || '']));
+    $('locSub').textContent = [crumbs.join(' › '), (a && a.armistice) ? 'Armistice' : ''].filter(Boolean).join(' · ') || 'Unmonitored';
+    const cs = (a && a.crimeStat) || 0;
+    $('csTag').style.display = cs > 0 ? 'inline-block' : 'none';
+    if (cs > 0) $('csTag').textContent = 'CRIMESTAT ' + cs;
+  }
+
+  function dedupLoc(L) {
+    const out = [];
+    (L || []).forEach(x => {
+      const t = String(x || '').trim();
+      if (!t) return;
+      if (out.length && out[out.length - 1].toLowerCase() === t.toLowerCase()) return;
+      out.push(t);
+    });
+    return out;
+  }
+
+  const stateUrl = scene ? ('/api/state?scene=' + encodeURIComponent(scene)) : '/api/state';
+  fetch(stateUrl).then(r => r.json()).then(render).catch(() => {});
+  function connect() {
+    if (P.get('snap') === '1') return;
+    const url = scene ? ('/events?scene=' + encodeURIComponent(scene)) : '/events';
+    const es = new EventSource(url);
+    es.onmessage = ev => { try { render(JSON.parse(ev.data)); } catch (_) {} };
+    es.onerror = () => { es.close(); setTimeout(connect, 1800); };
+  }
+  connect();
+})();
+</script>
+</body>
+</html>
