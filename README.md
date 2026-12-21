@@ -24,6 +24,7 @@ Current version: **v4.0.2**
 1. **Download** `ZG_SC_Telemetry.exe` from the [Releases](../../releases) page and put it in its own folder, e.g. `C:\ZG_SC_Telemetry\`.
 2. **Enable Star Citizen's local Telemetry API:** in Star Citizen, open *Options → Comms, FOIP, VR & Head Tracking* and enable **Game Telemetry** (generate a passphrase if prompted). ZG Telemetry Deck auto-detects the passphrase from `StarCitizen\<CHANNEL>\USER\Client\*\Profiles\default\attributes.xml` across LIVE / PTU / EPTU / TECH-PREVIEW / HOTFIX installs on any drive (C: through Z:). You can also enter the passphrase manually in Settings, or list extra install folders under `gameRoots` in `config.json`.
 3. **Run** `ZG_SC_Telemetry.exe`. It sits in the Windows system tray and opens a clean chromeless dashboard window.
+   - *Windows SmartScreen note:* Because this free, open-source `.exe` isn't code-signed with a paid certificate, Windows may show "Windows protected your PC" on first launch—click **More info → Run anyway** (or inspect the code and build it from source below).
 4. **Open the dashboard:** [http://127.0.0.1:8765](http://127.0.0.1:8765)
 5. **Add the OBS overlay:** in OBS Studio add a **Browser Source** pointing to [http://127.0.0.1:8765/chyron](http://127.0.0.1:8765/chyron), size **1920×1080**.
    - Top-center (recommended): `http://127.0.0.1:8765/chyron?pos=top`
