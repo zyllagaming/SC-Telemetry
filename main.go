@@ -24,7 +24,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "4.0.3"
+const version = "4.0.4"
 
 // ---------- config ----------
 
@@ -817,6 +817,7 @@ var groundVehicleHints = []string{
 	"URSA", "NURSA", "LYNX", "CYCLONE", "NOVA", "STORM", "ROC", "PULSE",
 	"MULE", "STV", "PTV", "SPARTAN", "CENTURION", "BALLISTA", "RANGER",
 	"NOX", "DRAGONFLY", "HOVERQUAD", "ROVER", "BUGGY", "TANK", "MTC", "CSV",
+	"TMBL", "GRIN", "X1_", "_X1", "G12", "ATLAS", "GROUND", "BIKE",
 }
 
 func matchesGroundHint(s string) bool {

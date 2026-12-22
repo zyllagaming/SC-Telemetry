@@ -160,7 +160,8 @@
   }
 
   // Resilient Context-Aware Auto Mode Resolution (including TURRET & Ground)
-  const GROUND_RE = /(URSA|NURSA|LYNX|CYCLONE|NOVA|STORM|ROC|PULSE|MULE|STV|PTV|SPARTAN|CENTURION|BALLISTA|RANGER|NOX|DRAGONFLY|HOVERQUAD|ROVER|BUGGY|TANK|MTC|CSV)/i;
+  // v4.0.4: universal ground vehicle & hoverbike matcher (shared with chyron via common.js)
+  const GROUND_RE = ZG_GROUND_RE;
   function resolveMode(s) {
     if (modeOverride !== 'auto') return modeOverride;
     const a = s.actor;
@@ -175,7 +176,7 @@
       if (v.type === 'GROUND' || v.type === 'GRAVLEV' || v.type === 'BOAT' || GROUND_RE.test(cls) || (a && GROUND_RE.test(a.seat || ''))) return 'GROUND';
       return 'SPACESHIP';
     }
-    if (a && a.locomotion === 'SEATED' && GROUND_RE.test(a.seat || '')) return 'GROUND';
+    if (a && a.locomotion === 'SEATED' && (GROUND_RE.test(a.seat || '') || ((seatIdentityFor(a) || {}).isGround))) return 'GROUND';
     return 'ON_FOOT';
   }
 
@@ -192,10 +193,18 @@
     return inAtmoState;
   }
 
-  function applyTheme(mode, v) {
+  function applyTheme(mode, v, a) {
     let th = themeOverride;
     if (th === 'auto') {
-      th = (mode === 'ON_FOOT' || !v) ? 'generic' : mfgToTheme(v.manufacturer, v.className || v.name);
+      if (mode === 'ON_FOOT') {
+        th = 'generic';
+      } else if (v && (v.manufacturer || v.className || v.name)) {
+        th = mfgToTheme(v.manufacturer, v.className || v.name);
+      } else {
+        // v4.0.4: fall back to the seat identity (e.g. TMBL_Cyclone_SCItem_Seat_Driver_...)
+        const sid = seatIdentityFor(a);
+        th = sid ? (sid.theme !== 'generic' ? sid.theme : mfgToTheme(sid.manufacturer, sid.manufacturerCode + ' ' + sid.model)) : 'generic';
+      }
     }
     if (document.documentElement.getAttribute('data-theme') !== th) {
       document.documentElement.setAttribute('data-theme', th);
@@ -763,11 +772,19 @@
         }
       },
       {
+        id: 'ground_env', title: 'Environment & Atmospheric Conditions', sub: () => 'SURFACE', span: 'c6',
+        render: s => groundEnvBody(s)
+      },
+      {
+        id: 'ground_vitals', title: 'Driver Vitals', sub: () => 'BIOMETRICS', span: 'c6',
+        render: s => driverVitalsBody(s)
+      },
+      {
         id: 'contract', title: 'Tracked Contract & Objectives', sub: () => 'MOBIGLAS', span: 'c6',
         render: s => contractBody(s.actor)
       },
       {
-        id: 'location', title: 'Surface Sector & Environment', sub: () => 'SURFACE', span: 'c6',
+        id: 'location', title: 'Surface Sector & Law', sub: () => 'SURFACE', span: 'c6',
         render: s => locationBody(s.actor)
       }
     ],
@@ -906,11 +923,85 @@
     ]
   };
 
+
+  // ---------- v4.0.4 Ground Vehicle: Environment, Driver Vitals & Seat-Only Summary ----------
+  function groundSeatOnly(s) {
+    const v = s && s.vehicle;
+    return !(v && (v.name || v.className || v.type));
+  }
+  function pressureHPa(p) {
+    if (p == null || isNaN(p)) return '—';
+    // SC 5.0 sends pressure in atm (1.00 = 1013 hPa)
+    return String(p <= 5 ? Math.round(p * 1013.25) : Math.round(p)) + ' hPa';
+  }
+  function atmosphereLabel(a) {
+    const env = (a && a.environment) || {};
+    const vit = (a && a.vitals) || {};
+    const L = (a && a.location) || [];
+    if (env.breathable === true) return { t: 'SAFE', c: 'good' };
+    if (env.breathable == null) return { t: '—', c: '' };
+    const orbit = L.some(x => /orbit|space/i.test(x || ''));
+    if (orbit || (vit.pressure != null && vit.pressure < 0.01)) return { t: 'VACUUM', c: 'warn' };
+    return { t: 'UNBREATHABLE', c: 'warn' };
+  }
+  function groundEnvBody(s) {
+    const a = s.actor || {};
+    const env = a.environment || {};
+    const vit = a.vitals || {};
+    const atmo = atmosphereLabel(a);
+    const rad = env.radiation;
+    return '<div class="kv-grid g3">'
+      + kv('Atmosphere', atmo.t, (atmo.c ? atmo.c + ' ' : '') + 'sm')
+      + kv('External Temp', env.extTempC != null ? num(env.extTempC, 1) + ' °C' : '—', (env.extTempC != null && (env.extTempC < -20 || env.extTempC > 50) ? 'warn ' : 'accent ') + 'sm')
+      + kv('Radiation', rad != null ? num(rad, 2) + ' R/s' : '—', (rad != null && rad > 0.15 ? 'warn ' : '') + 'sm')
+      + kv('Gravity', vit.gravity != null ? num(vit.gravity, 2) + ' G' : '—', 'sm')
+      + kv('Pressure', pressureHPa(vit.pressure), 'sm')
+      + kv('Jurisdiction', a.jurisdiction || 'Unmonitored', 'sm')
+      + '</div>';
+  }
+  function driverVitalsBody(s) {
+    const vit = (s.actor && s.actor.vitals) || {};
+    return bar('Health', gPct(vit.health))
+      + bar('Blood Oxygen (O₂)', gPct(vit.oxygen))
+      + bar('Nutrition (Hunger)', gPct(vit.hunger))
+      + bar('Hydration (Thirst)', gPct(vit.thirst))
+      + '<div class="kv-grid g3">'
+      + kv('Body Temp', vit.tempC != null ? num(vit.tempC, 1) + ' °C' : '—')
+      + kv('Heart Rate', vit.heartRate ? num(vit.heartRate, 0) + ' bpm' : '—', 'accent')
+      + kv('Blood Drug Level', vit.intoxication ? 'BDL ' + vit.intoxication : 'BDL 0', vit.intoxication ? 'warn sm' : 'good sm')
+      + '</div>';
+  }
+  function seatSummaryBody(s) {
+    const a = s.actor || {};
+    const sid = seatIdentityFor(a);
+    const role = seatLabel(a) || a.crewRole || '—';
+    return '<div class="kv-grid">'
+      + kv('Vehicle', sid ? sid.fullName : 'Ground Vehicle', 'accent sm')
+      + kv('Manufacturer', sid ? sid.manufacturerFull : '—', 'sm')
+      + kv('Seat', role, 'sm')
+      + kv('Crew Role', a.crewRole ? zgRoleLabel(a.crewRole) : '—', 'sm')
+      + kv('Operator Mode', a.operatorMode || '—', 'sm')
+      + kv('Status', a.locomotion === 'SEATED' ? 'SEATED' : (a.locomotion || '—'), 'good sm')
+      + '</div>'
+      + '<div class="ct-empty" style="margin-top:8px">Star Citizen 5.0 telemetry reports seat-only data for this ground vehicle · Driver vitals &amp; environment shown live.</div>';
+  }
+  const GROUND_SEAT_PANELS = [
+    { id: 'ground_seat', title: 'Vehicle Seat Active', sub: s => { const sid = seatIdentityFor(s.actor); return sid ? sid.manufacturer.toUpperCase() : 'GROUND'; }, span: 'c6', render: seatSummaryBody },
+    { id: 'ground_env', title: 'Environment & Atmospheric Conditions', sub: () => 'SURFACE', span: 'c6', render: groundEnvBody },
+    { id: 'ground_vitals', title: 'Driver Vitals', sub: () => 'BIOMETRICS', span: 'c6', render: driverVitalsBody },
+    { id: 'location', title: 'Location, Jurisdiction & Law', sub: () => 'NAV', span: 'c6', render: s => locationBody(s.actor) },
+    { id: 'contract', title: 'Tracked Contract & Objectives', sub: () => 'MOBIGLAS', span: 'c12', render: s => contractBody(s.actor) }
+  ];
+  function panelsFor(mode, snap) {
+    if (mode === 'GROUND' && snap && groundSeatOnly(snap)) return GROUND_SEAT_PANELS;
+    return MODE_PANELS[mode] || MODE_PANELS.ON_FOOT;
+  }
+
   // ---------- Modular Layout Persistence ----------
-  function layoutStorageKey(mode) { return 'zg_layout_v4_' + mode; }
+  function layoutStorageKey(mode) { return 'zg_layout_v4_' + mode + (mode === 'GROUND' && lastSnap && groundSeatOnly(lastSnap) ? '_seat' : ''); }
 
   function getModeLayout(mode) {
-    const defs = MODE_PANELS[mode] || MODE_PANELS.ON_FOOT;
+    const defs = panelsFor(mode, (typeof snap !== 'undefined' && snap) || lastSnap);
     const allIds = defs.map(d => d.id);
     try {
       const saved = JSON.parse(localStorage.getItem(layoutStorageKey(mode)) || 'null');
@@ -981,7 +1072,7 @@
   }
 
   function renderAddPopover(mode) {
-    const defs = MODE_PANELS[mode] || MODE_PANELS.ON_FOOT;
+    const defs = panelsFor(mode, (typeof snap !== 'undefined' && snap) || lastSnap);
     const lay = getModeLayout(mode);
     const popLabels = { SPACESHIP: 'SHIP', TURRET: 'TURRET', MINING: 'MINING', SALVAGE: 'SALVAGE', GROUND: 'GROUND', ON_FOOT: 'SUIT' };
     $('popModeName').textContent = popLabels[mode] || mode;
@@ -999,7 +1090,7 @@
 
   function rebuildGrid(mode, snap, animate) {
     const grid = $('grid');
-    const defs = MODE_PANELS[mode] || MODE_PANELS.ON_FOOT;
+    const defs = panelsFor(mode, (typeof snap !== 'undefined' && snap) || lastSnap);
     const defMap = Object.fromEntries(defs.map(d => [d.id, d]));
     const lay = getModeLayout(mode);
     const visibleIds = lay.order.filter(id => !lay.hidden.includes(id) && defMap[id]);
@@ -1074,7 +1165,7 @@
   }
 
   function patchGridBodies(mode, snap) {
-    const defs = MODE_PANELS[mode] || MODE_PANELS.ON_FOOT;
+    const defs = panelsFor(mode, (typeof snap !== 'undefined' && snap) || lastSnap);
     const defMap = Object.fromEntries(defs.map(d => [d.id, d]));
     document.querySelectorAll('#grid > .panel').forEach(sec => {
       const d = defMap[sec.dataset.pid];
@@ -1222,15 +1313,18 @@
     const g = s.game || {};
     const sess = s.session || {};
 
-    applyTheme(mode, v);
+    applyTheme(mode, v, a);
 
     // Top Bar Identity (ZERO player name, ZERO "ON-FOOT" labels)
+    // v4.0.4: when SC 5.0 sends vehicle:null, identify the vehicle from actor.seat.
+    const sid = (mode !== 'ON_FOOT' && !(v && v.name)) ? seatIdentityFor(a) : null;
     $('shipTitle').textContent = (mode !== 'ON_FOOT' && v && v.name)
       ? v.name
-      : (a ? 'EXO-SUIT TELEMETRY' : 'Waiting for Telemetry');
+      : (sid ? sid.fullName : (a ? 'EXO-SUIT TELEMETRY' : 'Waiting for Telemetry'));
     const L = (a && a.location) || [];
-    $('shipSub').textContent = (mode !== 'ON_FOOT' && v)
-      ? [v.manufacturer, a && a.seat ? 'Seat: ' + a.seat : '', a && a.operatorMode ? 'Op: ' + a.operatorMode : ''].filter(Boolean).join(' · ')
+    const seatTxt = seatLabel(a);
+    $('shipSub').textContent = (mode !== 'ON_FOOT' && (v || sid))
+      ? [(v && v.manufacturer) || (sid && sid.manufacturer), seatTxt ? 'Seat: ' + seatTxt : '', a && a.operatorMode ? 'Op: ' + a.operatorMode : ''].filter(Boolean).join(' · ')
       : [a && a.jurisdiction ? a.jurisdiction : 'Local Star Citizen 5.0 Telemetry', L.length ? L[L.length - 1] : ''].filter(Boolean).join(' · ');
 
     const mm = $('mmBadge');
@@ -1309,12 +1403,14 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.0.3');
+    $('ribVer').textContent = 'v' + (s.version || '4.0.4');
 
     // Modular Grid Build / Patch
-    const modeChanged = mode !== currentMode;
+    // v4.0.4: also rebuild when ground layout flips between seat-only and full vehicle
+    const layoutSig = mode + (mode === 'GROUND' && groundSeatOnly(s) ? ':seat' : '');
+    const modeChanged = layoutSig !== currentMode;
     if (modeChanged) {
-      currentMode = mode;
+      currentMode = layoutSig;
       rebuildGrid(mode, s, true);
       if (!$('addElPopover').hidden) renderAddPopover(mode);
     } else {

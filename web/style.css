@@ -119,25 +119,25 @@
   --pill-act-bg:rgba(0,212,255,.2);--pill-act-fg:#00d4ff;
   --text:#f7fbff;--muted:#90a8bf;--good:#34d399;--warn:#fbbf24;--crit:#fb7185;--radius:6px;
 }
-/* Bespoke TUMBRIL CYCLONE MFD Skin — Ochre-Copper Chamfered Bezel + Sky-Cyan Pips + Vermilion Trim + Pure White Readouts */
+/* Bespoke TUMBRIL CYCLONE MFD Skin — Burnt-Amber Industrial Framing + Teal & Amber MFD Gauge Accents */
 [data-theme="tumbril"]{
-  --bg:#0c0e11;
-  --bg-grad:radial-gradient(ellipse at 50% 0%,rgba(217,120,40,.14),transparent 62%);
-  --panel:#121417;
-  --panel-alt:#0d0f12;
-  --border:rgba(217,120,40,.62);
-  --border-hi:#e05a2b;
-  --frame-outer:#c86e26;
-  --accent:#4cc8f0;
-  --accent-2:#e05a2b;
-  --accent-dim:rgba(76,200,240,.16);
-  --pill-act-bg:#4cc8f0;
-  --pill-act-fg:#0a1117;
+  --bg:#0b0c0d;
+  --bg-grad:radial-gradient(ellipse at 50% 0%,rgba(232,139,30,.16),transparent 62%);
+  --panel:#111314;
+  --panel-alt:#0c0e0e;
+  --border:rgba(232,139,30,.62);
+  --border-hi:#F59E0B;
+  --frame-outer:#c8761f;
+  --accent:#14C8C8;
+  --accent-2:#F59E0B;
+  --accent-dim:rgba(20,200,200,.16);
+  --pill-act-bg:#14C8C8;
+  --pill-act-fg:#06110f;
   --text:#f5f7fa;
-  --muted:#9aa1ab;
-  --good:#4cc8f0;
-  --warn:#f59e0b;
-  --crit:#e05a2b;
+  --muted:#9aa6a6;
+  --good:#2EC4B6;
+  --warn:#F59E0B;
+  --crit:#e0532b;
   --radius:2px;
 }
 [data-theme="greycat"]{
@@ -710,14 +710,17 @@ body.portrait .qt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   border-bottom:1.5px solid rgba(217,120,40,.55);
 }
 [data-theme="tumbril"] .p-title{color:#f5f7fa;letter-spacing:.14em}
-[data-theme="tumbril"] .p-title::before{content:'‹ ';color:#e05a2b;font-weight:900}
-[data-theme="tumbril"] .p-title::after{content:' ›';color:#e05a2b;font-weight:900}
+[data-theme="tumbril"] .p-title::before{content:'‹ ';color:#F59E0B;font-weight:900}
+[data-theme="tumbril"] .p-title::after{content:' ›';color:#F59E0B;font-weight:900}
 [data-theme="tumbril"] .big-num{color:#ffffff}
-[data-theme="tumbril"] .hdg-tape{border-color:rgba(224,90,43,.58)}
-[data-theme="tumbril"] .hdg-tape::after{background:#e05a2b}
-[data-theme="tumbril"] .bar-fill{background:linear-gradient(90deg,#2da5d4,#4cc8f0)}
-[data-theme="tumbril"] .pwr.on{border-color:rgba(76,200,240,.5);background:rgba(76,200,240,.12)}
-[data-theme="tumbril"] .pwr.on .pdot{background:#4cc8f0;box-shadow:0 0 8px #4cc8f0}
+[data-theme="tumbril"] .hdg-tape{border-color:rgba(245,158,11,.58)}
+[data-theme="tumbril"] .hdg-tape::after{background:#F59E0B}
+[data-theme="tumbril"] .bar-fill{background:linear-gradient(90deg,#0f9e9e,#14C8C8 70%,#2EC4B6);box-shadow:0 0 8px rgba(20,200,200,.45)}
+[data-theme="tumbril"] .bar-fill.warn{background:linear-gradient(90deg,#E88B1E,#F59E0B);box-shadow:0 0 8px rgba(245,158,11,.45)}
+[data-theme="tumbril"] .kv-v.accent{color:#2EC4B6;text-shadow:0 0 10px rgba(20,200,200,.35)}
+[data-theme="tumbril"] .badge{border-color:rgba(245,158,11,.7);color:#F59E0B}
+[data-theme="tumbril"] .pwr.on{border-color:rgba(20,200,200,.5);background:rgba(20,200,200,.12)}
+[data-theme="tumbril"] .pwr.on .pdot{background:#14C8C8;box-shadow:0 0 8px #14C8C8}
 
 /* Quit Button & Danger Control */
 .ctl-danger{

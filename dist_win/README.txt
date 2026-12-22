@@ -1,5 +1,5 @@
 ================================================================
-  ZG TELEMETRY DECK v4.0.3 — STAR CITIZEN 5.0 LOCAL TELEMETRY
+  ZG TELEMETRY DECK v4.0.4 — STAR CITIZEN 5.0 LOCAL TELEMETRY
   an app brought to you by ZG. (and Grok)
   Made by the Community · Strictly Display-Only · Local-Only
 ================================================================

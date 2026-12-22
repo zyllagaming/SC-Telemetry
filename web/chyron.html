@@ -215,6 +215,7 @@ html,body{
   </div>
 </div>
 
+<script src="/common.js"></script>
 <script>
 // HARD PRIVACY RULE: OBS Chyron NEVER displays shard_name or shard_id.
 (() => {
@@ -265,7 +266,7 @@ html,body{
     return 'generic';
   }
 
-  const GROUND_RE = /(URSA|NURSA|LYNX|CYCLONE|NOVA|STORM|ROC|PULSE|MULE|STV|PTV|SPARTAN|CENTURION|BALLISTA|RANGER|NOX|DRAGONFLY|HOVERQUAD|ROVER|BUGGY|TANK)/i;
+  const GROUND_RE = ZG_GROUND_RE;
   function resolveMode(s) {
     const a = s.actor;
     const v = s.vehicle;
@@ -279,6 +280,7 @@ html,body{
       if (v.type === 'GROUND' || v.type === 'GRAVLEV' || v.type === 'BOAT' || GROUND_RE.test(cls)) return 'GROUND';
       return 'PILOT';
     }
+    if (a && a.locomotion === 'SEATED' && (GROUND_RE.test(a.seat || '') || ((seatIdentityFor(a) || {}).isGround))) return 'GROUND';
     return 'SUIT';
   }
 
@@ -294,7 +296,10 @@ html,body{
     const a = s.actor;
     const mode = resolveMode(s);
     const th = themeForced === 'auto'
-      ? (v && mode !== 'SUIT' && mode !== 'EVA' ? mfgToTheme(v.manufacturer, v.className || v.name) : 'generic')
+      ? (mode !== 'SUIT' && mode !== 'EVA'
+          ? (v && (v.manufacturer || v.className || v.name) ? mfgToTheme(v.manufacturer, v.className || v.name)
+            : ((seatIdentityFor(a) || {}).theme || 'generic'))
+          : 'generic')
       : themeForced;
     document.documentElement.setAttribute('data-theme', th);
 
@@ -327,8 +332,9 @@ html,body{
       mm.style.display = 'none';
     }
 
+    const sid = seatIdentityFor(a);
     if (v && mode !== 'SUIT' && mode !== 'EVA') {
-      $('shipName').textContent = v.name || 'Vehicle';
+      $('shipName').textContent = v.name || (sid && sid.fullName) || 'Vehicle';
       $('b1L').textContent = 'SHLD';
       $('b1V').textContent = pct(v.shieldLevel);
       setBar($('b1F'), v.shieldLevel);
@@ -336,7 +342,8 @@ html,body{
       $('b2V').textContent = pct(v.hull);
       setBar($('b2F'), v.hull);
     } else {
-      $('shipName').textContent = 'Exo-Suit Telemetry';
+      // v4.0.4: seat-only ground vehicle (vehicle:null) -> show parsed vehicle name + driver vitals
+      $('shipName').textContent = (sid && mode !== 'SUIT' && mode !== 'EVA') ? sid.fullName : 'Exo-Suit Telemetry';
       const vit = (a && a.vitals) || {};
       const hp = gPct(vit.health);
       const o2 = gPct(vit.oxygen);

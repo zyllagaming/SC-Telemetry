@@ -480,6 +480,36 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 		s.ForceFeedback = &ForceFeedbackOut{Gunfire: gf, StickShaker: 0}
 		s.Events = baseEvents
 
+	case "cyclone_seat":
+		// v4.0.4 verification fixture: Aaron's live SC 5.0 capture seated in the
+		// Tumbril Cyclone driver seat, where the game reports vehicle: null.
+		s.Actor = &ActorOut{
+			Player:       "Bear_ZG",
+			Locomotion:   "SEATED",
+			CrewRole:     "PILOT",
+			Seat:         "TMBL_Cyclone_SCItem_Seat_Driver_1008097155150",
+			OperatorMode: "COMBAT",
+			UecBalance:   8789390,
+			Location:     []string{"Stanton System", "Stanton", "ArcCorp", "Area18"},
+			Jurisdiction: "ArcCorp",
+			Armistice:    false,
+			CrimeStat:    0,
+			Vitals: &Vitals{
+				Health:    &Gauge{Cur: 92.82168579101562, Max: 100},
+				Oxygen:    &Gauge{Cur: 1, Max: 1},
+				Hunger:    &Gauge{Cur: 61.2659912109375, Max: 100},
+				Thirst:    &Gauge{Cur: 41.89869689941406, Max: 100},
+				TempC:     p(36.5),
+				TempMaxC:  p(100),
+				HeartRate: 60.1107063293457,
+				Gravity:   1.0003416538238525,
+				Pressure:  0.9999999403953552,
+			},
+			Environment: &EnvironmentOut{ExtTempC: 20.99999237060547, Radiation: 0, Breathable: true},
+		}
+		s.Vehicle = nil
+		s.Events = baseEvents
+
 	case "cyclone":
 		spd := 24.5 + 5.0*wave(t, 10, 0)
 		hdg := math.Mod(88+14*wave(t, 18, 0)+360, 360)

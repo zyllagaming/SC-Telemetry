@@ -5,7 +5,7 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.0.3**
+Current version: **v4.0.4**
 
 ## Key Features
 
@@ -13,6 +13,7 @@ Current version: **v4.0.3**
 - **Auto-switching Atmospheric Glass-Cockpit PFD** — switches to an aircraft-style primary flight display in atmosphere, with IAS, ASL, AGL, VSI tapes and an aviation HSI compass.
 - **Dedicated Turret Gunner MFD** — activates automatically in gunner/turret seats.
 - **Manufacturer-themed MFDs** — displays styled after each ship manufacturer's in-game HUD palette, including a bespoke **Tumbril Cyclone** ground-vehicle MFD, plus dedicated on-foot, mining and salvage views.
+- **Ground vehicles, buggies & hoverbikes** — when Star Citizen 5.0 reports only your seat (e.g. `TMBL_Cyclone_SCItem_Seat_Driver_…` with no vehicle data), the deck identifies the vehicle and manufacturer from the seat name (Cyclone, Dragonfly, Nox, Pulse, STV, ROC, Ursa, and more), applies its manufacturer theme, and shows live environment conditions (atmosphere, external temp, radiation, gravity, pressure) plus driver vitals. The OBS chyron shows the vehicle name too.
 - **Visual-only master caution / warning popups** — no audio alerts.
 - **Session aUEC delta and deaths/incapacitations tracker** — with independent Web (dashboard) and OBS (chyron) toggles in Settings.
 - **Rotating screenshot Standby screen** — shows Zylla Gaming Star Citizen captures while waiting for telemetry.
