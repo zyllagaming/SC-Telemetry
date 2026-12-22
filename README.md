@@ -5,7 +5,7 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.0.2**
+Current version: **v4.0.3**
 
 ## Key Features
 
@@ -21,7 +21,7 @@ Current version: **v4.0.2**
 
 ## Quick Start (Windows)
 
-1. **Download** `ZG_SC_Telemetry.exe` from the [Releases](../../releases) page and put it in its own folder, e.g. `C:\ZG_SC_Telemetry\`.
+1. **Download** `ZG_SC_Telemetry.exe` from the [Releases](https://github.com/zyllagaming/SC-Telemetry/releases/latest) page and put it in its own folder, e.g. `C:\ZG_SC_Telemetry\`.
 2. **Enable Star Citizen's local Telemetry API:** in Star Citizen, open *Options → Comms, FOIP, VR & Head Tracking* and enable **Game Telemetry** (generate a passphrase if prompted). ZG Telemetry Deck auto-detects the passphrase from `StarCitizen\<CHANNEL>\USER\Client\*\Profiles\default\attributes.xml` across LIVE / PTU / EPTU / TECH-PREVIEW / HOTFIX installs on any drive (C: through Z:). You can also enter the passphrase manually in Settings, or list extra install folders under `gameRoots` in `config.json`.
 3. **Run** `ZG_SC_Telemetry.exe`. It sits in the Windows system tray and opens a clean chromeless dashboard window.
    - *Windows SmartScreen note:* Because this free, open-source `.exe` isn't code-signed with a paid certificate, Windows may show "Windows protected your PC" on first launch—click **More info → Run anyway** (or inspect the code and build it from source below).

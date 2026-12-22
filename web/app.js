@@ -1309,7 +1309,7 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.0.2');
+    $('ribVer').textContent = 'v' + (s.version || '4.0.3');
 
     // Modular Grid Build / Patch
     const modeChanged = mode !== currentMode;
@@ -1436,6 +1436,9 @@
   $('sbSettingsBtn').addEventListener('click', openModal);
   $('closeModal').addEventListener('click', closeModal);
   $('aboutModal').addEventListener('click', e => { if (e.target === $('aboutModal')) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('aboutModal').hidden) { e.preventDefault(); closeModal(); }
+  });
   if (P.get('settings') === '1') openModal();
 
   document.querySelectorAll('.copy-btn').forEach(btn => {
