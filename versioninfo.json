@@ -1,0 +1,43 @@
+{
+	"FixedFileInfo": {
+		"FileVersion": {
+			"Major": 4,
+			"Minor": 0,
+			"Patch": 4,
+			"Build": 0
+		},
+		"ProductVersion": {
+			"Major": 4,
+			"Minor": 0,
+			"Patch": 4,
+			"Build": 0
+		},
+		"FileFlagsMask": "3f",
+		"FileFlags": "00",
+		"FileOS": "040004",
+		"FileType": "01",
+		"FileSubType": "00"
+	},
+	"StringFileInfo": {
+		"Comments": "",
+		"CompanyName": "Zylla Gaming",
+		"FileDescription": "ZG Telemetry Deck — Star Citizen Local Telemetry Dashboard",
+		"FileVersion": "4.0.4.0",
+		"InternalName": "ZG_SC_Telemetry",
+		"LegalCopyright": "Copyright (c) 2026 Zylla Gaming (MIT License)",
+		"LegalTrademarks": "",
+		"OriginalFilename": "ZG_SC_Telemetry_v4.0.4.exe",
+		"PrivateBuild": "",
+		"ProductName": "ZG Telemetry Deck",
+		"ProductVersion": "4.0.4.0",
+		"SpecialBuild": ""
+	},
+	"VarFileInfo": {
+		"Translation": {
+			"LangID": "0409",
+			"CharsetID": "04B0"
+		}
+	},
+	"IconPath": "assets/zg_telemetry.ico",
+	"ManifestPath": ""
+}

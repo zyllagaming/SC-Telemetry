@@ -54,8 +54,23 @@ go build .
 Cross-compile the Windows release build from any OS:
 
 ```bash
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist_win/ZG_SC_Telemetry.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist_win/ZG_SC_Telemetry.exe .
 ```
+
+### App icon & Windows version info
+
+The Windows `.exe` carries the Zylla Gaming emblem as its app icon (Explorer, taskbar, Alt+Tab) and Windows version details (right-click → **Properties → Details**: File/Product Version, Product Name `ZG Telemetry Deck`, Company `Zylla Gaming`). Both come from the committed resource file `resource_windows_amd64.syso`, which Go links automatically into Windows amd64 builds only (Linux/macOS builds ignore it).
+
+To make a release build with a versioned file name:
+
+```bash
+./tools/build_windows.sh
+```
+
+This writes `dist_win/ZG_SC_Telemetry_v<version>.exe` plus an identical `dist_win/ZG_SC_Telemetry.exe`. The version comes from one place, `const version = "..."` in `main.go`: bump it, then run the script. If [`goversioninfo`](https://github.com/josephspurrier/goversioninfo) is installed (`go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest`), the script updates `versioninfo.json` and regenerates `resource_windows_amd64.syso` with the new version before building.
+
+- `assets/zg_telemetry.ico`: multi-size icon (16, 24, 32, 48, 64, 128, 256 px) made from `assets/zg_emblem_512.png` by `tools/make_icon.py` (only needed if the emblem changes).
+- `tools/inspect_pe_resources.py <exe>`: lists the icon sizes and version strings embedded in a built `.exe`.
 
 ## Zylla Gaming
 
