@@ -100,6 +100,7 @@
     </select>
     <button id="hcBtn" class="ctl" title="High-Contrast / Colorblind-Safe Mode">HC</button>
     <button id="demoBtn" class="ctl" title="Toggle Demo Mode">Demo</button>
+    <button id="mapBtn" class="ctl" title="Schematic Star Map &amp; Landing Zone">Map</button>
     <button id="aboutBtn" class="ctl" title="Settings, OBS Overlays &amp; About">Settings</button>
     <button id="quitBtn" class="ctl ctl-danger" title="Quit ZG Telemetry and stop background process">
       <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v5"/><path d="M4.5 4.2a5.2 5.2 0 1 0 7 0"/></svg>
@@ -272,7 +273,7 @@
     <span class="rib-item rib-shard"><span class="rib-k">SHARD</span><b id="ribShard">—</b></span>
   </div>
   <div class="rib-group rib-right">
-    <span id="ribVer" class="rib-muted">v4.2.0</span>
+    <span id="ribVer" class="rib-muted">v4.3.0</span>
   </div>
 </footer>
 
@@ -376,7 +377,7 @@
         <div class="about-hero">
           <img src="/img/zg_logo.png" alt="Zylla Gaming Emblem" class="about-logo">
           <div>
-            <div class="about-brand">Zylla Gaming · ZG Telemetry Deck v4.2.0</div>
+            <div class="about-brand">Zylla Gaming · ZG Telemetry Deck v4.3.0</div>
             <div class="about-sub">an app brought to you by ZG. (and Grok) · Made by the Community</div>
           </div>
         </div>
@@ -413,9 +414,58 @@
   </div>
 </div>
 
+
+<!-- Telemetry Diagnostics Modal -->
+<div id="diagModal" class="modal" hidden>
+  <div class="modal-card modal-card-md">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Telemetry Diagnostics</div>
+        <div class="modal-sub">Local Star Citizen 5.0 gRPC Bridge · Display-Only</div>
+      </div>
+      <button id="closeDiagModal" class="ctl">Close</button>
+    </div>
+    <div id="diagModalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Session Tracker Modal -->
+<div id="sessionModal" class="modal" hidden>
+  <div class="modal-card modal-card-md">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Session Tracker</div>
+        <div class="modal-sub">Live earnings, duration &amp; contract progress since launch or reset</div>
+      </div>
+      <button id="closeSessionModal" class="ctl">Close</button>
+    </div>
+    <div class="modal-body">
+      <div id="sessionModalBody"></div>
+      <div class="sess-modal-actions">
+        <button id="sessionModalResetBtn" class="ctl ctl-danger">Reset Session Counters</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Star Map & Landing Zone Modal -->
+<div id="mapModal" class="modal" hidden>
+  <div class="modal-card modal-card-lg">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Star Map &amp; Location</div>
+        <div class="modal-sub">Embedded original schematics · 100% local</div>
+      </div>
+      <button id="closeMapModal" class="ctl">Close</button>
+    </div>
+    <div id="mapModalBody" class="modal-body"></div>
+  </div>
+</div>
+
 <script src="/common.js"></script>
 <script src="/vehicles_data.js"></script>
 <script src="/vehicles.js"></script>
+<script src="/starmap.js"></script>
 <script src="/glance.js"></script>
 <script src="/app.js"></script>
 </body>

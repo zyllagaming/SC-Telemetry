@@ -1,5 +1,5 @@
 ================================================================
-  ZG TELEMETRY DECK v4.2.0 — STAR CITIZEN 5.0 LOCAL TELEMETRY
+  ZG TELEMETRY DECK v4.3.0 — STAR CITIZEN 5.0 LOCAL TELEMETRY
   an app brought to you by ZG. (and Grok)
   Made by the Community · Strictly Display-Only · Local-Only
 ================================================================
@@ -77,6 +77,18 @@ Roberts Space Industries or Cloud Imperium Games. Star Citizen, Roberts Space
 Industries, and all related images, trademarks, and game content are the
 property of Cloud Imperium Rights LLC and Cloud Imperium Games.
 
+WHAT'S NEW IN v4.3.0 (STATE ICONS, SALVAGE REDESIGN & STAR MAP)
+  - Graphical inline SVG state icons in Glance (gear, VTOL, doors, lights,
+    quantum, config, coupled, master mode, surface) with honest "Not reported"
+    states.
+  - Redesigned Salvage view: contract hero + progress bar, station-keeping drift
+    readout, session aUEC earnings, and ship condition.
+  - Fixed Glance footer clicks during live telemetry updates, plus dedicated
+    Diagnostics and Session modals (with Session Reset).
+  - Embedded schematic Star Map (Stanton, Pyro, Nyx) with live location matching
+    and major landing-zone placeholder cards.
+  - Soft view/mode/modal transitions (respects prefers-reduced-motion).
+
 WHAT'S NEW IN v4.2.0 (FULL VEHICLE WIREFRAMES)
 ---------------------------------------------
 - 159 original vehicle outlines in 167 SVG poses: 131 ships and 28 ground
@@ -118,21 +130,3 @@ WHAT'S NEW IN v4.1.0 (GLANCE VIEW, EXACT-CLASS SVGs & MOBIGLAS)
   hoverbikes show NOT REPORTED, steady minor warnings trigger Master Caution,
   ship passengers show Crew Vitals / Environment, and immediate EventSource
   disconnect/stale handling on both dashboard and /chyron.
-
-WHAT'S NEW IN v4.0.5 (ACCURACY PASS)
------------------------------------
-- Seated crew/passengers are shown as SEATED, never ON_FOOT, when the game
-  sends no vehicle data. Seat-only ground vehicles (Cyclone etc.) still work.
-- Mining/salvage views follow the operator mode the game reports.
-- Reported weapons (e.g. Pulse / Nox) are never hidden by model guesses.
-- Missing telemetry shows as --, NOT REPORTED or Unknown, not 0 / OFF / SAFE.
-- Atmosphere detection uses reported density only (no fixed altitude ceiling).
-- Quantum travel shows real ETA / remaining distance; progress only from the
-  first observed distance; leaving quantum is not shown as a confirmed arrival.
-- Duplicate telemetry frames no longer double-count deaths/incapacitations.
-- Units and labels: Speed (m/s), pressure always atm -> hPa, radiation rate
-  without an unsupported unit, Armistice zone / Outside armistice / Unknown.
-- STALE status when the game stops sending frames; NaN/Inf values sanitized.
-- Optional -lan view is read-only; diagnostics and settings stay local.
-- Windows system tray icon now uses the Zylla Gaming emblem.
-- Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4.

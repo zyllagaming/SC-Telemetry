@@ -24,7 +24,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "4.2.0"
+const version = "4.3.0"
 
 // ---------- config ----------
 
@@ -437,9 +437,10 @@ type SessionPrefs struct {
 }
 
 type SessionOut struct {
-	UecDelta  *int64 `json:"uecDelta"`
-	Deaths    uint32 `json:"deaths"`
-	Incaps    uint32 `json:"incaps"`
+	StartedAtMs int64  `json:"startedAtMs,omitempty"`
+	UecDelta    *int64 `json:"uecDelta"`
+	Deaths      uint32 `json:"deaths"`
+	Incaps      uint32 `json:"incaps"`
 	WebDelta  bool   `json:"webDelta"`
 	WebDeaths bool   `json:"webDeaths"`
 	ObsDelta  bool   `json:"obsDelta"`

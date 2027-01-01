@@ -350,11 +350,49 @@ func TestAllKeyVehicleDemoScenes(t *testing.T) {
 	for _, sc := range []string{"anvil", "cyclone", "cyclone_seat", "ursa", "argo", "salvage", "aegis", "onfoot", "quantum", "turret"} {
 		sim := &demoSim{scene: sc}
 		s := sim.frame(time.Now())
-		if s.Version != "4.2.0" {
+		if s.Version != "4.3.0" {
 			t.Fatalf("scene %s version = %q, want 4.2.0", sc, s.Version)
 		}
 		if s.ResolvedMode == "" {
 			t.Fatalf("scene %s has empty ResolvedMode", sc)
 		}
+	}
+}
+
+func TestSessionResetUpdatesStartedAtAndDelta(t *testing.T) {
+	h := newHub(false, "", defaultConfig())
+	if h.sessionStartedAt.IsZero() {
+		t.Fatalf("sessionStartedAt should be initialized")
+	}
+	h.setLive(&Snapshot{
+		Version: version,
+		Source:  "live",
+		Status:  "live",
+		Actor:   &ActorOut{UecBalance: 100000},
+	}, nil, 0, 0)
+	h.setLive(&Snapshot{
+		Version: version,
+		Source:  "live",
+		Status:  "live",
+		Actor:   &ActorOut{UecBalance: 168500},
+	}, nil, 1, 2)
+	s1 := h.current()
+	if s1.Session == nil || s1.Session.UecDelta == nil || *s1.Session.UecDelta != 68500 {
+		t.Fatalf("expected uecDelta 68500, got %+v", s1.Session)
+	}
+	if s1.Session.StartedAtMs == 0 {
+		t.Fatalf("expected StartedAtMs to be set")
+	}
+	time.Sleep(5 * time.Millisecond)
+	h.resetSession()
+	s2 := h.current()
+	if s2.Session == nil || s2.Session.UecDelta == nil || *s2.Session.UecDelta != 0 {
+		t.Fatalf("expected reset uecDelta 0, got %+v", s2.Session)
+	}
+	if s2.Session.Deaths != 0 || s2.Session.Incaps != 0 {
+		t.Fatalf("expected reset deaths/incaps 0, got %+v", s2.Session)
+	}
+	if s2.Session.StartedAtMs < s1.Session.StartedAtMs {
+		t.Fatalf("expected StartedAtMs to advance on reset")
 	}
 }

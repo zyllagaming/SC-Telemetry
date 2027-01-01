@@ -10,7 +10,7 @@ const web = path.join(here, '..', 'web');
 const ctx = { console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['common.js', 'vehicles_data.js', 'vehicles.js', 'glance.js']) {
+for (const f of ['common.js', 'vehicles_data.js', 'vehicles.js', 'starmap.js', 'glance.js']) {
   vm.runInContext(fs.readFileSync(path.join(web, f), 'utf8'), ctx, { filename: f });
 }
 const V = ctx.ZG_VEHICLES;
@@ -195,6 +195,178 @@ lowFoot.actor.vitals.health = { cur: 3, max: 100 };
 h = renderGlance(lowFoot);
 check('on-foot health 3% shows LOW HEALTH', /LOW HEALTH/.test(h));
 check('on-foot health 3% never INCAPACITATED', !/INCAPACITATED/i.test(h));
+
+
+// ---------- v4.3.0 Regression Tests ----------
+const SM = ctx.ZG_STARMAP;
+
+console.log('v4.3.0 state icon mapping (all enums + not reported)');
+const iconCases = [
+  ['gear', { gear: 'DEPLOYED' }, 'Down', 'active', true],
+  ['gear', { gear: 'RETRACTED' }, 'Up', 'off', true],
+  ['gear', { gear: 'DEPLOYING' }, 'Lowering', 'trans', true],
+  ['gear', { gear: 'RETRACTING' }, 'Raising', 'trans', true],
+  ['gear', { gear: '' }, 'Not reported', 'unrep', false],
+  ['gear', null, 'Not reported', 'unrep', false],
+  ['vtol', { vtol: 'DEPLOYED' }, 'Active', 'active', true],
+  ['vtol', { vtol: 'RETRACTED' }, 'Off', 'off', true],
+  ['vtol', { vtol: 'DEPLOYING' }, 'Transition', 'trans', true],
+  ['vtol', { vtol: 'UNSPECIFIED' }, 'Not reported', 'unrep', false],
+  ['doors', { doors: { open: 'OPENED', lock: 'UNLOCKED' } }, 'Open', 'warn', true],
+  ['doors', { doors: { open: 'CLOSED', lock: 'LOCKED' } }, 'Locked', 'active', true],
+  ['doors', { doors: { open: 'CLOSED', lock: 'UNLOCKED' } }, 'Closed', 'off', true],
+  ['doors', { doors: { open: 'OPENING', lock: 'UNLOCKED' } }, 'Opening', 'trans', true],
+  ['doors', {}, 'Not reported', 'unrep', false],
+  ['lights', { lights: true }, 'On', 'active', true],
+  ['lights', { lights: false }, 'Off', 'off', true],
+  ['lights', { lights: null }, 'Not reported', 'unrep', false],
+  ['quantum', { quantum: { state: 'OFF' } }, 'Off', 'off', true],
+  ['quantum', { quantum: { state: 'IDLE' } }, 'Idle', 'off', true],
+  ['quantum', { quantum: { state: 'ALIGNING' } }, 'Aligning', 'trans', true],
+  ['quantum', { quantum: { state: 'SPOOLING' } }, 'Spooling', 'trans', true],
+  ['quantum', { quantum: { state: 'CALIBRATING' } }, 'Calibrating', 'trans', true],
+  ['quantum', { quantum: { state: 'READY' } }, 'Ready', 'active', true],
+  ['quantum', { quantum: { state: 'TRAVELING' } }, 'Quantum transit', 'active', true],
+  ['quantum', { quantum: { state: 'COOLDOWN' } }, 'Cooldown', 'warn', true],
+  ['quantum', { quantum: { state: '' } }, 'Not reported', 'unrep', false],
+  ['transformation', { transformation: 'DEPLOYED' }, 'Deployed', 'active', true],
+  ['transformation', { transformation: 'RETRACTED' }, 'Retracted', 'off', true],
+  ['transformation', { transformation: 'DEPLOYING' }, 'Deploying', 'trans', true],
+  ['transformation', { transformation: '' }, 'Not reported', 'unrep', false],
+  ['coupled', { coupled: true }, 'Coupled', 'active', true],
+  ['coupled', { coupled: false }, 'Decoupled', 'warn', true],
+  ['coupled', { coupled: null }, 'Not reported', 'unrep', false],
+  ['masterMode', { masterMode: 'SCM' }, 'SCM', 'active', true],
+  ['masterMode', { masterMode: 'NAVIGATION' }, 'NAV', 'active', true],
+  ['masterMode', { masterMode: '' }, 'Not reported', 'unrep', false],
+  ['landed', { landed: true }, 'Landed', 'active', true],
+  ['landed', { landed: false }, 'In flight', 'off', true],
+  ['landed', { landed: null }, 'Not reported', 'unrep', false],
+];
+for (const [kind, veh, wantStatus, wantTone, wantRep] of iconCases) {
+  const info = G.stateIconInfo(kind, veh);
+  const ok = info.status === wantStatus && info.tone === wantTone && info.reported === wantRep
+    && /<svg\b/.test(info.svg) && !/#[0-9a-fA-F]{3,8}\b/.test(info.svg);
+  check('state icon ' + kind + ' -> ' + wantStatus, ok, JSON.stringify({ status: info.status, tone: info.tone, reported: info.reported }));
+}
+
+console.log('v4.3.0 salvage redesign & session earnings math');
+const nowFixed = 1767200000000;
+const earnPos = G.computeSessionEarnings({ actor: { uecBalance: 1482500 }, session: { uecDelta: 68500, startedAtMs: nowFixed - 2535000 } }, nowFixed);
+check('positive session delta formatted', earnPos.deltaText === '+68,500 aUEC' && earnPos.tone === 'good', earnPos.deltaText);
+check('session duration formatted', earnPos.durationText === '42m 15s', earnPos.durationText);
+const earnNeg = G.computeSessionEarnings({ actor: { uecBalance: 50000 }, session: { uecDelta: -12000, startedAtMs: nowFixed - 90000 } }, nowFixed);
+check('negative session delta formatted', earnNeg.deltaText === '-12,000 aUEC' && earnNeg.tone === 'crit', earnNeg.deltaText);
+const earnZero = G.computeSessionEarnings({ actor: { uecBalance: 50000 }, session: { uecDelta: 0 } }, nowFixed);
+check('zero session delta formatted', earnZero.deltaText === '+0 aUEC' && earnZero.tone === 'neutral', earnZero.deltaText);
+const earnMissing = G.computeSessionEarnings({ actor: {}, session: null }, nowFixed);
+check('missing session delta stays Not reported', earnMissing.deltaText === 'Not reported' && earnMissing.tone === 'muted', earnMissing.deltaText);
+
+const salvSnap = {
+  status: 'live', source: 'live',
+  game: { state: 'IN_GAME' },
+  actor: {
+    locomotion: 'SEATED', crewRole: 'PILOT', seat: 'Pilot', operatorMode: 'SALVAGE', uecBalance: 1482500,
+    contract: { title: 'Salvage the Argo MOLE', giver: 'Adagio Holdings', objective: 'Strip hull plating', done: 1, total: 2 }
+  },
+  vehicle: {
+    name: 'Drake Vulture', className: 'DRAK_Vulture', type: 'SPACESHIP', masterMode: 'SCM',
+    speed: 0.4, heading: 64, hull: 0.95, shieldLevel: 0.82, h2: 0.68, qtFuel: 0.57,
+    gear: 'DEPLOYED', doors: { open: 'OPENED', lock: 'UNLOCKED' }, coupled: true,
+    ifcs: { esp: { en: true, act: true } },
+    annunciators: [{ name: 'SHLD', state: 'minor' }]
+  },
+  session: { uecDelta: 68500, startedAtMs: nowFixed - 2535000 }
+};
+const salvHtml = renderGlance(salvSnap);
+check('salvage renders contract hero & progress', /Salvage the Argo MOLE/.test(salvHtml) && /Adagio Holdings/i.test(salvHtml) && /1 \/ 2/.test(salvHtml));
+check('salvage renders drift speed & ESP', /STATION-KEEPING/.test(salvHtml) && /0\.4/.test(salvHtml) && /ESP ON/.test(salvHtml));
+check('salvage renders session earnings', /\+68,500 aUEC/.test(salvHtml));
+check('salvage never invents RMC/CM/scraper', !/RMC|construction material|scraper|cargo fill/i.test(salvHtml));
+
+console.log('v4.3.0 footer buttons on every Glance screen variant & persistent DOM');
+const variants = [
+  ['SPACESHIP', qt],
+  ['SALVAGE', salvSnap],
+  ['GROUND', { status: 'live', source: 'live', game: { state: 'IN_GAME' }, actor: { locomotion: 'SEATED', seat: 'Driver' }, vehicle: { name: 'Ursa', className: 'RSI_Ursa', type: 'GROUND', speed: 12 } }],
+  ['SEATED', { status: 'live', source: 'live', game: { state: 'IN_GAME' }, actor: { locomotion: 'SEATED', crewRole: 'CREW', seat: 'RSI_Carrack_Seat_Crew_01' }, vehicle: null }],
+  ['ON_FOOT_NO_MISSION', { status: 'live', source: 'live', game: { state: 'IN_GAME' }, actor: { locomotion: 'ON_FOOT', vitals: { health: { cur: 100, max: 100 } } }, vehicle: null }],
+  ['EVA', { status: 'live', source: 'live', game: { state: 'IN_GAME' }, actor: { locomotion: 'EVA', vitals: { health: { cur: 100, max: 100 } } }, vehicle: null }],
+];
+for (const [label, snap] of variants) {
+  const out = renderGlance(snap);
+  const hasAll = /data-act="diag"/.test(out) && /data-act="session"/.test(out) && /data-act="map"/.test(out) && /data-act="expanded"/.test(out);
+  check('footer has diag/session/map/expanded on ' + label, hasAll);
+}
+
+// Simulated real DOM container to prove persistent footer survives repeated SSE ticks & animation triggers only on mode change
+function makeDomMock() {
+  const classes = new Set();
+  const bodyEl = {
+    innerHTML: '',
+    offsetWidth: 1,
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      contains: (c) => classes.has(c)
+    }
+  };
+  const footEl = { id: 'persistent-footer' };
+  let mounted = false;
+  return {
+    bodyEl, footEl,
+    set innerHTML(_v) { mounted = true; },
+    get innerHTML() { return mounted ? bodyEl.innerHTML : ''; },
+    querySelector(sel) {
+      if (!mounted) return null;
+      if (sel === ':scope > .gl-body') return bodyEl;
+      if (sel === ':scope > .gl-footer') return footEl;
+      return null;
+    },
+    addEventListener() {}
+  };
+}
+const domC = makeDomMock();
+ctx.matchMedia = () => ({ matches: false });
+G.render(domC, salvSnap, ctx.zgResolveContext(salvSnap), {});
+const footRef1 = domC.querySelector(':scope > .gl-footer');
+check('first render does not fire transition animation', !domC.bodyEl.classList.contains('zg-anim-enter'));
+// Second tick on same screen (speed changes slightly)
+const salvTick2 = JSON.parse(JSON.stringify(salvSnap));
+salvTick2.vehicle.speed = 0.6;
+G.render(domC, salvTick2, ctx.zgResolveContext(salvTick2), {});
+check('SSE tick preserves persistent footer DOM node', domC.querySelector(':scope > .gl-footer') === footRef1);
+check('SSE tick on same screen does not re-trigger animation', !domC.bodyEl.classList.contains('zg-anim-enter'));
+// Mode switch to ON_FOOT triggers animation
+G.render(domC, foot, ctx.zgResolveContext(foot), {});
+check('mode change triggers zg-anim-enter', domC.bodyEl.classList.contains('zg-anim-enter'));
+check('mode change still preserves persistent footer DOM node', domC.querySelector(':scope > .gl-footer') === footRef1);
+
+// Reduced motion suppresses animation
+const domRM = makeDomMock();
+ctx.matchMedia = (q) => ({ matches: /prefers-reduced-motion/.test(q) });
+G.render(domRM, salvSnap, ctx.zgResolveContext(salvSnap), {});
+G.render(domRM, foot, ctx.zgResolveContext(foot), {});
+check('prefers-reduced-motion suppresses zg-anim-enter', !domRM.bodyEl.classList.contains('zg-anim-enter'));
+const styleText = fs.readFileSync(path.join(web, 'style.css'), 'utf8');
+check('style.css respects prefers-reduced-motion', /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/.test(styleText));
+
+console.log('v4.3.0 star map & landing zone matching');
+const locDaymar = SM.resolveLocation(['Stanton', 'Crusader', 'Daymar', 'Shubin Mining Facility SCD-1']);
+check('matches Stanton / Daymar', locDaymar.system === 'stanton' && locDaymar.body === 'daymar' && !locDaymar.landingZone);
+const locArea18 = SM.resolveLocation(['Stanton System', 'Stanton', 'ArcCorp', 'Area18']);
+check('matches Area18 major landing zone', locArea18.landingZone && locArea18.landingZone.key === 'area18');
+const locPyro = SM.resolveLocation(['Pyro', 'Pyro III', 'Bloom']);
+check('matches Pyro / Bloom', locPyro.system === 'pyro' && locPyro.body === 'bloom');
+const locNyx = SM.resolveLocation(['Nyx', 'Delamar', 'Levski']);
+check('matches Nyx / Delamar', locNyx.system === 'nyx' && locNyx.body === 'delamar');
+const locEmpty = SM.resolveLocation([]);
+check('empty location stays honest (null)', locEmpty.system === null && locEmpty.body === null && locEmpty.landingZone === null);
+
+const mapSpaceHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'Aaron Halo', 'Belt Sector 4B'] } });
+check('space map renders schematic SVG + YOU ARE HERE', /<svg\b/.test(mapSpaceHtml) && /YOU ARE HERE/.test(mapSpaceHtml) && !/#[0-9a-fA-F]{3,8}\b/.test(mapSpaceHtml));
+const mapLzHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'ArcCorp', 'Area18'] } });
+check('major LZ renders City map coming soon + Star Map button', /City map coming soon/i.test(mapLzHtml) && /Area18/.test(mapLzHtml) && /data-map-tab="star"/.test(mapLzHtml));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

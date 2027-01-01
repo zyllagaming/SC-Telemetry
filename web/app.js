@@ -95,8 +95,145 @@
   document.body.classList.toggle('hc', hcOn);
   $('hcBtn').classList.toggle('on', hcOn);
   $('pulseToggle').checked = pulseOn;
+  let lastSnapReceivedAt = 0;
+  let mapSelectedSystem = null;
+  let mapSelectedTab = null;
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function triggerEnterAnim(el) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove('zg-anim-enter');
+    void el.offsetWidth;
+    el.classList.add('zg-anim-enter');
+  }
+
+  function openModalEl(el) {
+    if (!el) return;
+    if (el._closeTimer) { clearTimeout(el._closeTimer); el._closeTimer = null; }
+    el.classList.remove('closing');
+    el.hidden = false;
+  }
+
+  function closeModalEl(el) {
+    if (!el || el.hidden) return;
+    if (prefersReducedMotion()) {
+      el.classList.remove('closing');
+      el.hidden = true;
+      return;
+    }
+    el.classList.add('closing');
+    if (el._closeTimer) clearTimeout(el._closeTimer);
+    el._closeTimer = setTimeout(() => {
+      el.classList.remove('closing');
+      el.hidden = true;
+      el._closeTimer = null;
+    }, 150);
+  }
+
+  function renderDiagModal(s) {
+    const body = $('diagModalBody');
+    if (!body) return;
+    const snap = s || lastSnap || {};
+    const g = snap.game || {};
+    const statusTxt = (snap.source === 'demo') ? 'DEMO' : (snap.status || 'offline').toUpperCase();
+    const bridgeTxt = bridgeConnected ? 'CONNECTED (SSE)' : 'RECONNECTING…';
+    const ageMs = lastSnapReceivedAt ? Math.max(0, Date.now() - lastSnapReceivedAt) : null;
+    const ageTxt = ageMs == null ? '—' : (ageMs < 1000 ? (ageMs / 1000).toFixed(1) + 's ago' : Math.round(ageMs / 1000) + 's ago');
+    const pktLoss = g.packetLoss != null && !isNaN(g.packetLoss) ? (g.packetLoss * (g.packetLoss <= 1 ? 100 : 1)).toFixed(1) + '%' : '—';
+    const srvTxt = g.serverFps != null ? num(g.serverFps, 1) + ' FPS' + (g.serverHitches ? ' (' + g.serverHitches + ' hitches)' : '') : '—';
+
+    const rows = [
+      ['Connection Status', statusTxt + ' · ' + bridgeTxt, (snap.status === 'live' || snap.source === 'demo') && bridgeConnected ? 'good' : 'warn'],
+      ['Passphrase Source', snap.passFrom || 'auto-detecting…', ''],
+      ['Client FPS', g.fps != null ? Math.round(g.fps) + ' FPS' : '—', 'accent'],
+      ['Frame Time', g.frameMs != null ? num(g.frameMs, 1) + ' ms' : '—', ''],
+      ['GPU Time', g.gpuMs != null ? num(g.gpuMs, 1) + ' ms' : '—', ''],
+      ['Ping', g.pingMs != null ? Math.round(g.pingMs) + ' ms' : '—', ''],
+      ['Packet Loss', pktLoss, ''],
+      ['Server FPS', srvTxt, ''],
+      ['Shard (Local Only)', g.shard || '—', ''],
+      ['App Version', 'v' + (snap.version || '4.3.0'), ''],
+      ['Last Update Age', ageTxt, '']
+    ];
+    body.innerHTML =
+      '<div class="diag-grid">' +
+        rows.map(r => '<div class="diag-cell"><div class="diag-lbl">' + esc(r[0]) + '</div><div class="diag-val ' + r[2] + '">' + esc(r[1]) + '</div></div>').join('') +
+      '</div>' +
+      '<div class="diag-note">Passphrase value is never displayed or logged. Shard info is shown locally only and never exposed on /chyron.</div>';
+  }
+
+  function renderSessionModal(s) {
+    const body = $('sessionModalBody');
+    if (!body) return;
+    const snap = s || lastSnap || {};
+    const a = snap.actor || {};
+    const sess = snap.session || {};
+    const c = a.contract || null;
+    const earn = window.ZG_GLANCE && window.ZG_GLANCE.computeSessionEarnings
+      ? window.ZG_GLANCE.computeSessionEarnings(snap)
+      : { deltaText: deltaFmt(sess.uecDelta || 0), tone: 'neutral', balanceText: '—', durationText: '—' };
+
+    let contractHtml = '<div class="sess-c-empty">No contract currently tracked</div>';
+    if (c && (c.title || c.objective)) {
+      const hasProg = c.total != null && c.total > 0;
+      const done = c.done || 0;
+      const fillW = hasProg ? Math.round(Math.max(0, Math.min(1, done / c.total)) * 100) : 0;
+      contractHtml =
+        '<div class="sess-c-title">' + esc(c.title || c.objective) + '</div>' +
+        (c.objective && c.title ? '<div class="sess-c-sub">' + esc(c.objective) + '</div>' : '') +
+        (hasProg
+          ? '<div class="sess-c-prog-row"><span>Progress</span><b>' + esc(done + ' / ' + c.total) + '</b></div>' +
+            '<div class="gl-salv-prog-track"><div class="gl-salv-prog-fill" style="width:' + fillW + '%"></div></div>'
+          : '');
+    }
+
+    body.innerHTML =
+      '<div class="sess-hero-grid">' +
+        '<div class="sess-kpi"><div class="diag-lbl">SESSION DURATION</div><div class="sess-kpi-val">' + esc(earn.durationText) + '</div></div>' +
+        '<div class="sess-kpi"><div class="diag-lbl">aUEC EARNED THIS SESSION</div><div class="sess-kpi-val ' + earn.tone + '">' + esc(earn.deltaText) + '</div></div>' +
+        '<div class="sess-kpi"><div class="diag-lbl">CURRENT BALANCE</div><div class="sess-kpi-val accent">' + esc(earn.balanceText) + '</div></div>' +
+        '<div class="sess-kpi"><div class="diag-lbl">DEATHS / INCAPS</div><div class="sess-kpi-val">' + esc((sess.deaths || 0) + 'D · ' + (sess.incaps || 0) + 'I') + '</div></div>' +
+      '</div>' +
+      '<div class="m-sec">' +
+        '<div class="m-sec-t">Tracked Contract Progress</div>' +
+        contractHtml +
+      '</div>';
+  }
+
+  function renderMapModal(s) {
+    const body = $('mapModalBody');
+    if (!body || !window.ZG_STARMAP) return;
+    const snap = s || lastSnap || {};
+    body.innerHTML = window.ZG_STARMAP.renderMapModalBody(snap, {
+      selectedSystem: mapSelectedSystem,
+      mapTab: mapSelectedTab
+    });
+  }
+
+  function openDiagModal() {
+    renderDiagModal(lastSnap);
+    openModalEl($('diagModal'));
+  }
+
+  function openSessionModal() {
+    renderSessionModal(lastSnap);
+    openModalEl($('sessionModal'));
+  }
+
+  function openMapModal() {
+    mapSelectedSystem = null;
+    mapSelectedTab = null;
+    renderMapModal(lastSnap);
+    openModalEl($('mapModal'));
+  }
+
   function setViewMode(vm) {
-    viewMode = vm === 'expanded' ? 'expanded' : 'glance';
+    const next = vm === 'expanded' ? 'expanded' : 'glance';
+    const changed = next !== viewMode;
+    viewMode = next;
     localStorage.setItem('zg_view_v41', viewMode);
     document.documentElement.dataset.view = viewMode;
     document.body.classList.toggle('view-glance', viewMode === 'glance');
@@ -105,12 +242,16 @@
     if (gb) gb.classList.toggle('ctl-accent', viewMode === 'glance');
     if (eb) eb.classList.toggle('ctl-accent', viewMode === 'expanded');
     if (lastSnap) render(lastSnap);
+    if (changed) {
+      triggerEnterAnim(viewMode === 'glance' ? $('glanceRoot') : $('grid'));
+    }
   }
   document.documentElement.dataset.view = viewMode;
   document.body.classList.toggle('view-glance', viewMode === 'glance');
   document.body.classList.toggle('view-expanded', viewMode === 'expanded');
   if ($('viewGlanceBtn')) $('viewGlanceBtn').addEventListener('click', () => setViewMode('glance'));
   if ($('viewExpandedBtn')) $('viewExpandedBtn').addEventListener('click', () => setViewMode('expanded'));
+  if ($('mapBtn')) $('mapBtn').addEventListener('click', openMapModal);
   if ($('glanceRoot')) {
     $('glanceRoot').addEventListener('click', e => {
       const btn = e.target.closest('[data-act]');
@@ -124,9 +265,9 @@
         return;
       }
       if (act === 'expanded') { setViewMode('expanded'); return; }
-      if (act === 'diag' || act === 'session') {
-        $('aboutModal').hidden = false;
-      }
+      if (act === 'diag') { openDiagModal(); return; }
+      if (act === 'session') { openSessionModal(); return; }
+      if (act === 'map') { openMapModal(); return; }
     });
   }
 
@@ -911,17 +1052,19 @@
 
     SALVAGE: [
       {
-        id: 'salvage_flight', title: 'Wreck Approach & Heading', sub: () => 'SALVAGE MODE', span: 'c6',
+        id: 'salvage_flight', title: 'Station-Keeping & Drift', sub: () => 'SALVAGE MODE', span: 'c6',
         render: s => {
           const v = s.vehicle || {};
           const sp = spdFmt(v.speed);
+          const earn = window.ZG_GLANCE && window.ZG_GLANCE.computeSessionEarnings ? window.ZG_GLANCE.computeSessionEarnings(s) : { deltaText: '—', tone: '' };
           return headingTape(v.heading)
             + '<div class="kv-grid g3">'
-            + kv('Approach', sp.v + ' ' + sp.u, 'accent')
-            + kv('Radar Alt (AGL)', v.radarAlt != null ? num(v.radarAlt, 1) + ' m' : '—')
-            + kv('Cargo Doors', v.doors ? v.doors.open : '—', v.doors && v.doors.open === 'OPENED' ? 'warn sm' : 'sm')
+            + kv('Drift Speed', sp.v + ' ' + sp.u, 'accent')
+            + kv('Session Δ', earn.deltaText, earn.tone === 'good' ? 'good sm' : earn.tone === 'crit' ? 'crit sm' : 'sm')
+            + kv('Doors', v.doors ? v.doors.open : '—', v.doors && (v.doors.open === 'OPENED' || v.doors.open === 'OPEN') ? 'warn sm' : 'sm')
             + '</div>'
             + bar('Hydrogen Fuel', v.h2)
+            + bar('Quantum Fuel', v.qtFuel)
             + ifcsChips(v.ifcs, v.coupled);
         }
       },
@@ -1414,6 +1557,7 @@
   // ---------- Main Render Loop ----------
   function render(s) {
     lastSnap = s;
+    lastSnapReceivedAt = Date.now();
     const isDemo = s.source === 'demo';
     const live = s.status === 'live' || isDemo;
     const mode = resolveMode(s);
@@ -1516,7 +1660,7 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.2.0');
+    $('ribVer').textContent = 'v' + (s.version || '4.3.0');
 
     // Populate Settings modal session & diagnostics summary
     if ($('modalCredits')) $('modalCredits').textContent = (a && a.uecBalance != null) ? num(a.uecBalance, 0) + ' aUEC' : '— aUEC';
@@ -1543,12 +1687,17 @@
     const layoutSig = mode + ((mode === 'GROUND' || mode === 'MINING' || mode === 'SALVAGE') && groundSeatOnly(s) ? ':seat' : '');
     const modeChanged = layoutSig !== currentMode;
     if (modeChanged) {
+      const hadPrev = Boolean(currentMode);
       currentMode = layoutSig;
       rebuildGrid(mode, s, true);
+      if (hadPrev && viewMode === 'expanded') triggerEnterAnim($('grid'));
       if (!$('addElPopover').hidden) renderAddPopover(mode);
     } else {
       patchGridBodies(mode, s);
     }
+
+    if ($('diagModal') && !$('diagModal').hidden) renderDiagModal(s);
+    if ($('sessionModal') && !$('sessionModal').hidden) renderSessionModal(s);
 
     updateMasterCaution(s);
     updateStandbyOverlay(s, isDemo, live);
@@ -1657,16 +1806,57 @@
     if (lastSnap) updateQuantumOverlay(lastSnap);
   });
 
-  // Settings / About Modal
-  const openModal = () => { $('aboutModal').hidden = false; };
-  const closeModal = () => { $('aboutModal').hidden = true; };
+  // Settings / About, Diagnostics, Session & Map Modals
+  const openModal = () => openModalEl($('aboutModal'));
+  const closeModal = () => closeModalEl($('aboutModal'));
   $('aboutBtn').addEventListener('click', openModal);
   $('alertSetupBtn').addEventListener('click', openModal);
   $('sbSettingsBtn').addEventListener('click', openModal);
   $('closeModal').addEventListener('click', closeModal);
   $('aboutModal').addEventListener('click', e => { if (e.target === $('aboutModal')) closeModal(); });
+
+  if ($('closeDiagModal')) $('closeDiagModal').addEventListener('click', () => closeModalEl($('diagModal')));
+  if ($('diagModal')) $('diagModal').addEventListener('click', e => { if (e.target === $('diagModal')) closeModalEl($('diagModal')); });
+
+  if ($('closeSessionModal')) $('closeSessionModal').addEventListener('click', () => closeModalEl($('sessionModal')));
+  if ($('sessionModal')) $('sessionModal').addEventListener('click', e => { if (e.target === $('sessionModal')) closeModalEl($('sessionModal')); });
+  if ($('sessionModalResetBtn')) {
+    $('sessionModalResetBtn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/session/reset', { method: 'POST' });
+        const btn = $('sessionModalResetBtn');
+        const orig = btn.textContent;
+        btn.textContent = 'Session Reset!';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      } catch (_) {}
+    });
+  }
+
+  if ($('closeMapModal')) $('closeMapModal').addEventListener('click', () => closeModalEl($('mapModal')));
+  if ($('mapModal')) {
+    $('mapModal').addEventListener('click', e => {
+      if (e.target === $('mapModal')) { closeModalEl($('mapModal')); return; }
+      const sysBtn = e.target.closest('[data-map-sys]');
+      if (sysBtn) {
+        mapSelectedSystem = sysBtn.dataset.mapSys;
+        mapSelectedTab = 'star';
+        renderMapModal(lastSnap);
+        return;
+      }
+      const tabBtn = e.target.closest('[data-map-tab]');
+      if (tabBtn) {
+        mapSelectedTab = tabBtn.dataset.mapTab;
+        renderMapModal(lastSnap);
+      }
+    });
+  }
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !$('aboutModal').hidden) { e.preventDefault(); closeModal(); }
+    if (e.key !== 'Escape') return;
+    for (const id of ['mapModal', 'sessionModal', 'diagModal', 'aboutModal']) {
+      const m = $(id);
+      if (m && !m.hidden) { e.preventDefault(); closeModalEl(m); return; }
+    }
   });
   if (P.get('settings') === '1') openModal();
 

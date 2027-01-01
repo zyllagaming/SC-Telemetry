@@ -1957,3 +1957,494 @@ body.view-glance.portrait button.gl-alert-more { font-size: 16px; padding: 5px 1
 body.view-glance.portrait .gl-alert-drawer-hdr { font-size: 15px; }
 body.view-glance.portrait .gl-alert-item { font-size: 22px; }
 body.view-glance.portrait .gl-alert-src { font-size: 13px; }
+
+
+/* ==================== v4.3.0: Soft Animations, State Icons, Salvage, Modals & Star Map ==================== */
+
+@keyframes zgFadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes zgModalIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes zgCardIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes zgTransPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.58; }
+}
+
+.zg-anim-enter {
+  animation: zgFadeSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal:not([hidden]) {
+  animation: zgModalIn 160ms ease-out both;
+}
+.modal:not([hidden]) .modal-card {
+  animation: zgCardIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.modal.closing {
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+  pointer-events: none;
+}
+.modal.closing .modal-card {
+  transform: translateY(6px) scale(0.985);
+  transition: transform 150ms ease-in;
+}
+
+.modal-card-md { width: min(640px, 95vw) !important; }
+.modal-card-lg { width: min(860px, 96vw) !important; }
+
+/* Persistent Glance body + footer shell (prevents SSE ticks from detaching footer buttons) */
+body.view-glance #glanceRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gl-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gl-footer {
+  position: relative;
+  z-index: 2;
+  padding: 2px 4px;
+}
+.gl-foot-btn {
+  padding: 4px 7px;
+  border-radius: 5px;
+  transition: color 140ms ease, background 140ms ease;
+}
+.gl-foot-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Keep Map button visible & styled cleanly in Glance topbar */
+body.view-glance #mapBtn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+body.view-glance #mapBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Graphical State Icons Grid (Glance) */
+.gl-state-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.gl-st-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  gap: 2px;
+  min-width: 0;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+.gl-st-svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.gl-st-lbl {
+  font-family: var(--font-head);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  opacity: 0.8;
+  line-height: 1.1;
+}
+.gl-st-val {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.gl-st-chip.st-active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.gl-st-chip.st-warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 48%, transparent);
+  background: color-mix(in srgb, var(--warn) 11%, transparent);
+}
+.gl-st-chip.st-off {
+  color: var(--text);
+  opacity: 0.72;
+}
+.gl-st-chip.st-trans {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  animation: zgTransPulse 1.1s ease-in-out infinite;
+}
+.gl-st-chip.st-unrep {
+  opacity: 0.42;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* Salvage Station-Keeping Glance */
+.gl-salv-contract {
+  flex: none;
+  padding: 12px 16px;
+  gap: 8px;
+}
+.gl-salv-c-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gl-salv-c-meta { min-width: 0; flex: 1; }
+.gl-salv-c-title {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+.gl-salv-c-title.muted { color: var(--muted); }
+.gl-salv-c-obj {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.gl-salv-c-count {
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gl-salv-prog-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.gl-salv-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 220ms ease-out;
+}
+.gl-drift-hero {
+  margin-top: 6px;
+}
+.gl-drift-val {
+  font-family: var(--font-head);
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.gl-salv-ifcs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.gl-salv-pill {
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+.gl-salv-pill.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.gl-salv-pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.gl-salv-anns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.gl-salv-ann {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  padding: 3px 9px;
+  border-radius: 5px;
+}
+.gl-salv-ann.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+.gl-salv-ann.crit { color: var(--crit); background: color-mix(in srgb, var(--crit) 16%, transparent); border: 1px solid color-mix(in srgb, var(--crit) 50%, transparent); }
+.gl-earn-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-bottom: 8px;
+}
+.gl-earn-lbl {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.gl-earn-val {
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.gl-earn-val.good { color: var(--good); }
+.gl-earn-val.crit { color: var(--crit); }
+.gl-earn-val.neutral { color: var(--text); }
+.gl-earn-val.muted { color: var(--muted); font-size: 18px; }
+.gl-earn-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* Diagnostics & Session Modals */
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.diag-cell, .sess-kpi {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.diag-lbl {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.diag-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+.diag-val.good, .sess-kpi-val.good { color: var(--good); }
+.diag-val.warn { color: var(--warn); }
+.diag-val.crit, .sess-kpi-val.crit { color: var(--crit); }
+.diag-val.accent, .sess-kpi-val.accent { color: var(--accent); }
+.diag-note {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sess-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sess-kpi-val {
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.sess-c-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.sess-c-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.sess-c-empty { font-size: 13px; color: var(--muted); }
+.sess-c-prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 4px;
+}
+.sess-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* Star Map & Landing Zone Modal */
+.sm-loc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 12.5px;
+}
+.sm-loc-trail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sm-loc-lbl {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.sm-loc-badge {
+  font-family: var(--font-head);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.sm-loc-badge.muted { color: var(--muted); background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.12); }
+.sm-view-tabs, .sm-sys-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.sm-sys-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sm-legend { font-size: 11px; color: var(--muted); }
+.sm-canvas-wrap {
+  border-radius: 10px;
+  background: rgba(5, 9, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  padding: 6px;
+  overflow: hidden;
+}
+.sm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 58vh;
+  color: var(--text);
+}
+.sm-lz-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  gap: 8px;
+}
+.sm-lz-kicker {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.sm-lz-title {
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text);
+}
+.sm-lz-status {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--warn);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.sm-lz-desc {
+  max-width: 480px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+
+/* Portrait 1080x1920 refinements for state icons & salvage */
+body.view-glance.portrait .gl-state-grid {
+  gap: 10px;
+}
+body.view-glance.portrait .gl-st-chip {
+  padding: 10px 6px;
+}
+body.view-glance.portrait .gl-st-svg {
+  width: 26px;
+  height: 26px;
+}
+body.view-glance.portrait .gl-st-lbl { font-size: 12px; }
+body.view-glance.portrait .gl-st-val { font-size: 13px; }
+body.view-glance.portrait .gl-salv-c-title { font-size: 28px; }
+body.view-glance.portrait .gl-drift-val { font-size: 68px; }
+body.view-glance.portrait .gl-earn-val { font-size: 34px; }
+body.view-glance.portrait .gl-foot-btn { font-size: 16px; padding: 6px 10px; }
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .zg-anim-enter,
+  .modal,
+  .modal-card,
+  .gl-st-chip.st-trans,
+  .gl-salv-prog-fill,
+  .gl-foot-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* v4.3.0 polish: alert toggle button background & on-foot spacing */
+button.gl-alert-bar.gl-alert-toggle {
+  appearance: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.gl-alert-bar.warn { color: var(--warn); }
+.gl-alert-bar.crit { color: var(--crit); }
+.gl-alert-bar.ok   { color: var(--good); }
+.gl-alert-main { margin-right: 8px; }
+.mg-env-cell { display: flex; flex-direction: column; gap: 3px; }
+.mg-kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mg-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

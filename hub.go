@@ -35,12 +35,14 @@ type Hub struct {
 	lastRaw   []byte
 	subs      map[chan []byte]bool
 
-	// Session tracking (live)
-	sessionStartUec *int64
-	sessionLastUec  *int64
-	sessionDeaths   uint32
-	sessionIncaps   uint32
-	sessionPrefs    SessionPrefs
+	// Session tracking (live + demo reset)
+	sessionStartedAt time.Time
+	sessionStartUec  *int64
+	sessionLastUec   *int64
+	sessionDeaths    uint32
+	sessionIncaps    uint32
+	sessionDemoReset bool
+	sessionPrefs     SessionPrefs
 }
 
 func newHub(demo bool, scene string, cfg Config) *Hub {
@@ -49,7 +51,8 @@ func newHub(demo bool, scene string, cfg Config) *Hub {
 		status:    "connecting",
 		demo:      demo,
 		demoScene: scene,
-		subs:      map[chan []byte]bool{},
+		subs:             map[chan []byte]bool{},
+		sessionStartedAt: time.Now(),
 		sessionPrefs: SessionPrefs{
 			WebShowSessionDelta:  boolOr(cfg.WebShowSessionDelta, true),
 			WebShowSessionDeaths: boolOr(cfg.WebShowSessionDeaths, true),
@@ -62,6 +65,15 @@ func newHub(demo bool, scene string, cfg Config) *Hub {
 func (h *Hub) attachSessionLocked(c *Snapshot, isDemo bool) {
 	if isDemo && c.Session != nil {
 		sc := *c.Session
+		if h.sessionDemoReset {
+			zero := int64(0)
+			sc.UecDelta = &zero
+			sc.Deaths = 0
+			sc.Incaps = 0
+			sc.StartedAtMs = h.sessionStartedAt.UnixMilli()
+		} else if sc.StartedAtMs == 0 {
+			sc.StartedAtMs = h.sessionStartedAt.UnixMilli()
+		}
 		sc.WebDelta = h.sessionPrefs.WebShowSessionDelta
 		sc.WebDeaths = h.sessionPrefs.WebShowSessionDeaths
 		sc.ObsDelta = h.sessionPrefs.ObsShowSessionDelta
@@ -75,7 +87,8 @@ func (h *Hub) attachSessionLocked(c *Snapshot, isDemo bool) {
 		delta = &d
 	}
 	c.Session = &SessionOut{
-		UecDelta:  delta,
+		StartedAtMs: h.sessionStartedAt.UnixMilli(),
+		UecDelta:    delta,
 		Deaths:    h.sessionDeaths,
 		Incaps:    h.sessionIncaps,
 		WebDelta:  h.sessionPrefs.WebShowSessionDelta,
@@ -190,8 +203,10 @@ func (h *Hub) resetSession() {
 		h.sessionStartUec = nil
 		h.sessionLastUec = nil
 	}
+	h.sessionStartedAt = time.Now()
 	h.sessionDeaths = 0
 	h.sessionIncaps = 0
+	h.sessionDemoReset = true
 	h.broadcast()
 	h.mu.Unlock()
 }

@@ -322,9 +322,15 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 		s.Events = baseEvents
 
 	case "salvage":
-		spd := 3.8 + 1.1*wave(t, 9, 0)
-		ralt := 14.2 + 1.6*wave(t, 11, 0.4)
-		hdg := math.Mod(64+5*wave(t, 17, 0)+360, 360)
+		spd := 0.4 + 0.35*math.Abs(wave(t, 9, 0))
+		ralt := 14.2 + 0.6*wave(t, 11, 0.4)
+		hdg := math.Mod(64+2*wave(t, 17, 0)+360, 360)
+		salvAnns := nominalAnns()
+		for i := range salvAnns {
+			if salvAnns[i].Name == "SHLD" {
+				salvAnns[i].State = "minor"
+			}
+		}
 		s.Actor = &ActorOut{
 			Player:       "Bear_ZG",
 			Locomotion:   "SEATED",
@@ -352,8 +358,8 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 				Breathable: pb_(false),
 			},
 			Contract: &Contract{
-				Title:     "Derelict Hull Recovery — C2 Hercules",
-				Giver:     "Tar Pits Salvage",
+				Title:     "Salvage the Argo MOLE",
+				Giver:     "Adagio Holdings",
 				Objective: "Strip hull plating and structural salvage at wreck marker",
 				Done:      1,
 				Total:     2,
@@ -367,26 +373,27 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 			MasterMode:   "SCM",
 			MMSpooled:    true,
 			Hull:         p(0.95),
-			ShieldLevel:  p(0.91),
-			ShieldFaces:  pfSlice(0.91),
+			ShieldLevel:  p(0.82),
+			ShieldFaces:  pfSlice(0.82),
 			H2:           p(0.68),
 			QTFuel:       p(0.57),
 			Speed:        p(spd),
 			RadarAlt:     p(ralt),
-			VSI:          p(0.15 * wave(t, 9, 0)),
+			VSI:          p(0.08 * wave(t, 9, 0)),
 			AtmoDensity:  p(0.0),
 			Heading:      p(hdg),
-			G:            p(0.05),
-			GPeak:        p(2.1),
+			G:            p(0.02),
+			GPeak:        p(1.4),
 			BoostEngaged: false,
 			BoostReserve: p(0.96),
 			Landed:       pb_(false),
-			Gear:         "RETRACTED",
+			Gear:         "DEPLOYED",
 			Lights:       pb_(true),
-			Doors:        &DoorsOut{Open: "CLOSED", Lock: "UNLOCKED"},
+			Doors:        &DoorsOut{Open: "OPENED", Lock: "UNLOCKED"},
 			Coupled:      pb_(true),
 			IFCS: &IFCSOut{
 				Coupled:      av(true, true),
+				ESP:          av(true, true),
 				SpeedLimiter: av(true, true),
 				Stability:    av(true, true),
 				ProxAssist:   av(true, false),
@@ -394,7 +401,7 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 				Core:         av(true, true),
 			},
 			Quantum:      &QuantumOut{State: "IDLE"},
-			Annunciators: nominalAnns(),
+			Annunciators: salvAnns,
 			Power:        defaultPower(true),
 		}
 		s.Events = baseEvents
@@ -899,9 +906,10 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 
 	delta := int64(145000)
 	s.Session = &SessionOut{
-		UecDelta: &delta,
-		Deaths:   0,
-		Incaps:   1,
+		StartedAtMs: now.Add(-42*time.Minute - 15*time.Second).UnixMilli(),
+		UecDelta:    &delta,
+		Deaths:      0,
+		Incaps:      1,
 	}
 	derive(s)
 	return s

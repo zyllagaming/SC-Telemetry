@@ -5,7 +5,15 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.2.0** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+Current version: **v4.3.0** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+
+## What's New in v4.3.0 (State Icons, Salvage Redesign, Star Map & Polish)
+
+- **Graphical state icons in Glance:** original theme-aware inline SVG pictograms for landing gear, VTOL, doors/lock, lights, quantum drive, ship transformation, coupled/decoupled, master mode, and landed state — with clear on/off/transition styling and dimmed "Not reported" states when absent.
+- **Salvage screen redesign:** rebuilt around what Star Citizen 5.0 actually reports in salvage mode — contract hero with progress bar, station-keeping drift readout (m/s, heading, Coupled & ESP), session aUEC earnings, and ship condition (hull, shields, fuel, gear, doors).
+- **Footer buttons fixed + real Diagnostics & Session views:** fixed Glance footer clicks being dropped by 10 Hz SSE DOM refreshes by keeping a persistent footer shell, and gave **Diagnostics** and **Session** dedicated live modals (with Session Reset).
+- **Embedded schematic Star Map:** new **Map** button (Glance + Expanded) with original Stanton, Pyro, and Nyx schematics, live location highlighting, and a "City map coming soon" card at major landing zones.
+- **Soft transitions:** subtle 150–200 ms fade/slide animations between Glance/Expanded, mode switches, and modals, respecting `prefers-reduced-motion`.
 
 ## What's New in v4.2.0 (Full Vehicle Wireframes)
 
@@ -98,60 +106,3 @@ This writes `dist_win/ZG_SC_Telemetry_v<version>.exe` plus an identical `dist_wi
 
 - `assets/zg_telemetry.ico`: multi-size icon (16, 24, 32, 48, 64, 128, 256 px) made from `assets/zg_emblem_512.png` by `tools/make_icon.py` (only needed if the emblem changes).
 - `tools/inspect_pe_resources.py <exe>`: lists the icon sizes and version strings embedded in a built `.exe`.
-
-## Continuous integration
-
-GitHub Actions runs on every push to `main`, on pull requests, and when started manually:
-
-- Go tests on Linux and Windows
-- frontend regression tests (`node tools/test_frontend.mjs`)
-- `govulncheck` against the Go vulnerability database
-- a Windows amd64 release build via `tools/build_windows.sh`
-
-Download the `ZG_SC_Telemetry-windows-amd64` artifact from the workflow run to get `ZG_SC_Telemetry.exe` and the versioned `ZG_SC_Telemetry_v<version>.exe`.
-
-## Releases
-
-Releases are automatically built and published by the [Release workflow](.github/workflows/release.yml) on GitHub Actions when the maintainer pushes a version tag (`v*`, such as `v4.1.3`). The tag must match `const version` in `main.go`, and the tagged commit must be on `main`. The workflow runs the tests, builds the Windows executables, and publishes the release with `SHA256SUMS.txt` and GitHub build provenance attestations.
-
-Starting with the first release after v4.1.2, you can verify a downloaded release file with the [GitHub CLI](https://cli.github.com/):
-
-```bash
-gh attestation verify ZG_SC_Telemetry.exe --repo zyllagaming/SC-Telemetry
-```
-
-The Windows executable is still not code-signed, so Windows SmartScreen may still show a warning.
-
-## Zylla Gaming
-
-- Twitch: [twitch.tv/zyllagaming](https://www.twitch.tv/zyllagaming)
-- YouTube: [@ZyllaGaming](https://www.youtube.com/@ZyllaGaming)
-- X: [@ZyllaGaming](https://x.com/ZyllaGaming)
-- Rumble: [rumble.com/c/c-7723497](https://rumble.com/c/c-7723497)
-
-**Star Citizen referral code:** `STAR-3GDR-6JJ9` — [https://robertsspaceindustries.com/enlist?referral=STAR-3GDR-6JJ9](https://robertsspaceindustries.com/enlist?referral=STAR-3GDR-6JJ9)
-
-## CIG Compliance & Made By The Community
-
-- **Strictly Display-Only (CIG Developer Terms Sec. 4):** a read-only TelemetryStream consumer. It never sends game actions and never calls `TriggerGameAction` or `ListTriggerableActions`.
-- **Local-Only (CIG Developer Terms Sec. 5):** binds to `127.0.0.1` by default, with zero cloud, telemetry, or analytics uploads. The passphrase is auto-detected locally and never leaves your PC.
-- **Made By The Community.**
-- This is an independent, unofficial fan tool, neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
-
-> Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.
-
-## Star Citizen telemetry settings
-
-- **Game Telemetry** (required): enables the local Telemetry API and passphrase.
-- **Game Telemetry Debug Info** (optional): required for FPS, frame time, network ping and shard fields. Without it those readouts show `—`.
-- **Game Telemetry Actions** is not needed. ZG Telemetry Deck is read-only and never triggers game actions.
-
-## Accuracy & live testing
-
-v4.0.5 is an accuracy pass based on a source audit against CIG SDK `sc-5.0.4`. Missing or unreported telemetry is shown as `—`, `NOT REPORTED` or `Unknown` instead of `0`, `OFF` or `SAFE`. Seated crew and passengers are shown as `SEATED` rather than on foot, and mining/salvage views follow the operator mode the game reports. Automated tests and demo fixtures do not replace live comparison: if a readout disagrees with your in-game HUD, please report it with a sanitized `/api/raw` capture.
-
-Session aUEC change is the net observed wallet change since the app started (or since Session reset), not profit. Death and incapacitation counters are app-observed session totals.
-
-## License
-
-Source code: [MIT License](LICENSE), Copyright (c) 2026 Zylla Gaming. The MIT license applies to Zylla Gaming's own additions only; it does not relicense CIG's telemetry schemas or generated protocol code, which remain under the Star Citizen developer terms. Bundled fonts are under the SIL Open Font License (see `web/fonts/FONTS_LICENSE.txt`). Star Citizen developer terms are included in `licenses/`.
