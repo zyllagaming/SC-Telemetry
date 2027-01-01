@@ -25,6 +25,7 @@
 
 <!-- Persistent Top Bar -->
 <header id="topbar">
+  <button type="button" id="backToGlanceBtn" class="ctl back-glance" title="Return to At a Glance view" aria-label="Return to At a Glance view">‹ Glance</button>
   <div class="tb-left">
     <div class="brand-mark"><img src="/img/zg_logo.png" alt=""></div>
     <div class="id-block">
@@ -43,8 +44,8 @@
       <span class="pp-lbl">CREDITS</span>
       <span id="topCredits" class="pp-val">— aUEC</span>
     </div>
-    <div id="topDeltaPill" class="persist-pill delta-pill" title="Session aUEC Delta (since launch)" hidden>
-      <span class="pp-lbl">SESSION Δ</span>
+    <div id="topDeltaPill" class="persist-pill delta-pill" title="Session balance change since app start/reset" hidden>
+      <span class="pp-lbl">NET aUEC</span>
       <span id="topDeltaVal" class="pp-val">+0 aUEC</span>
     </div>
     <div id="topDeathsPill" class="persist-pill deaths-pill" title="Session Deaths &amp; Incapacitations" hidden>
@@ -146,6 +147,7 @@
 
 <!-- Rotating Screenshot Standby & Loading Screen (Zylla Gaming Branded) -->
 <div id="standbyOverlay" aria-hidden="true">
+  <button type="button" id="backToGlanceStandbyBtn" class="ctl back-glance back-glance-overlay" aria-label="Return to At a Glance view">‹ Glance</button>
   <div class="sb-slides">
     <div id="sbSlideA" class="sb-slide active" style="background-image:url('/standby/01.jpg')"></div>
     <div id="sbSlideB" class="sb-slide" style="background-image:url('/standby/02.jpg')"></div>
@@ -199,6 +201,7 @@
     </svg>
   </div>
   <div class="qt-top">
+    <button type="button" id="backToGlanceQuantumBtn" class="ctl back-glance back-glance-overlay" aria-label="Return to At a Glance view">‹ Glance</button>
     <div class="qt-brand">
       <span class="qt-dot"></span>
       <span>QUANTUM TRAVEL ENGAGED</span>
@@ -273,7 +276,8 @@
     <span class="rib-item rib-shard"><span class="rib-k">SHARD</span><b id="ribShard">—</b></span>
   </div>
   <div class="rib-group rib-right">
-    <span id="ribVer" class="rib-muted">v4.3.0</span>
+    <button type="button" id="backToGlanceFooterBtn" class="gl-foot-btn back-glance-footer" title="Return to At a Glance view" aria-label="Return to At a Glance view">‹ Glance</button>
+    <span id="ribVer" class="rib-muted">v4.3.1</span>
   </div>
 </footer>
 
@@ -301,7 +305,7 @@
         <p class="m-note"><strong>Glance</strong> shows a calm, no-scroll 3-zone cockpit (and smoked-glass mobiGlas On-Foot view) with exception-first alerts. <strong>Expanded</strong> reveals all customizable panels, power bus, full annunciator grid, and top-bar telemetry pills.</p>
         <div class="m-kv-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
           <div class="m-kv"><span>Balance:</span><b id="modalCredits">— aUEC</b></div>
-          <div class="m-kv"><span>Session Δ:</span><b id="modalDelta">+0 aUEC</b></div>
+          <div class="m-kv"><span>Net aUEC change:</span><b id="modalDelta">+0 aUEC</b></div>
           <div class="m-kv"><span>Deaths / Incap:</span><b id="modalDeaths">0D · 0I</b></div>
           <div class="m-kv"><span>FPS / Ping:</span><b id="modalDiag">—</b></div>
         </div>
@@ -312,12 +316,13 @@
         <div class="m-sec-head">
           <h3>Session Counters (Web &amp; OBS)</h3>
           <button id="resetSessionBtn" class="ctl">Reset Session Counters</button>
+          <span id="resetSessionStatus" class="reset-status" role="status" aria-live="polite"></span>
         </div>
-        <p class="m-note">Independently toggle live Session aUEC Delta and Session Deaths/Incapacitations for your local web dashboard and your OBS Browser Source overlay. Saved to <code>config.json</code>.</p>
+        <p class="m-note">The web balance-change toggle controls every net aUEC change readout in Glance and Expanded; the Session window still shows it on demand. OBS overlay settings are independent. Set visibility for net aUEC change and Session Deaths/Incapacitations here. Saved to <code>config.json</code>.</p>
         <div class="check-grid">
           <label class="toggle-row">
             <input type="checkbox" id="chkWebDelta" checked>
-            <span><strong>Web Dashboard:</strong> Show Session aUEC Delta</span>
+            <span><strong>Web Dashboard:</strong> Show Net aUEC Change</span>
           </label>
           <label class="toggle-row">
             <input type="checkbox" id="chkWebDeaths" checked>
@@ -325,7 +330,7 @@
           </label>
           <label class="toggle-row">
             <input type="checkbox" id="chkObsDelta">
-            <span><strong>OBS Overlay (/chyron):</strong> Show Session aUEC Delta</span>
+            <span><strong>OBS Overlay (/chyron):</strong> Show Net aUEC Change</span>
           </label>
           <label class="toggle-row">
             <input type="checkbox" id="chkObsDeaths">
@@ -377,7 +382,7 @@
         <div class="about-hero">
           <img src="/img/zg_logo.png" alt="Zylla Gaming Emblem" class="about-logo">
           <div>
-            <div class="about-brand">Zylla Gaming · ZG Telemetry Deck v4.3.0</div>
+            <div class="about-brand">Zylla Gaming · ZG Telemetry Deck v4.3.1</div>
             <div class="about-sub">an app brought to you by ZG. (and Grok) · Made by the Community</div>
           </div>
         </div>
@@ -435,7 +440,7 @@
     <div class="modal-head">
       <div>
         <div class="modal-title">Session Tracker</div>
-        <div class="modal-sub">Live earnings, duration &amp; contract progress since launch or reset</div>
+        <div class="modal-sub">Balance change, duration &amp; contract progress since app start or reset (available here on demand)</div>
       </div>
       <button id="closeSessionModal" class="ctl">Close</button>
     </div>
@@ -443,6 +448,7 @@
       <div id="sessionModalBody"></div>
       <div class="sess-modal-actions">
         <button id="sessionModalResetBtn" class="ctl ctl-danger">Reset Session Counters</button>
+        <span id="sessionModalResetStatus" class="reset-status" role="status" aria-live="polite"></span>
       </div>
     </div>
   </div>

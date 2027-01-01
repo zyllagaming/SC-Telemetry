@@ -343,8 +343,8 @@
   // Original stylized anatomical wireframe silhouette for the On-Foot mobiGlas Health panel.
   // Tinted cleanly by overall health/downed state ONLY (zero faked per-limb injuries).
   function renderMobiAnatomySVG(healthRatio, downed) {
-    let tone = '#9ad8ff';
-    let glow = 'rgba(154, 216, 255, 0.28)';
+    let tone = 'var(--accent)';
+    let glow = 'color-mix(in srgb, var(--accent) 28%, transparent)';
     if (downed || (healthRatio != null && healthRatio <= 0.25)) {
       tone = '#ff5a5f';
       glow = 'rgba(255, 90, 95, 0.32)';
@@ -357,7 +357,7 @@
     }
 
     return (
-      '<svg class="mg-anatomy-svg" viewBox="0 0 140 270" aria-label="Overall Suit Biometrics Silhouette">' +
+      '<svg class="mg-anatomy-svg" role="img" viewBox="0 0 140 270" aria-label="Overall Suit Biometrics Silhouette">' +
         '<defs>' +
           '<radialGradient id="mgBodyGlow" cx="50%" cy="42%" r="52%">' +
             '<stop offset="0%" stop-color="' + glow + '"/>' +
@@ -372,32 +372,33 @@
           '<line x1="16" y1="166" x2="124" y2="166"/>' +
           '<line x1="16" y1="222" x2="124" y2="222"/>' +
         '</g>' +
-        // Stylized human outline + clean internal skeletal/suit telemetry lines
-        '<g stroke="' + tone + '" fill="rgba(180,230,255,0.06)" stroke-linecap="round" stroke-linejoin="round">' +
-          // Head & neck
-          '<ellipse cx="70" cy="27" rx="12" ry="15" stroke-width="1.7"/>' +
-          '<path d="M64 41 L64 49 L76 49 L76 41" fill="none" stroke-width="1.4"/>' +
-          // Shoulders & torso
-          '<path d="M44 56 Q56 48 70 49 Q84 48 96 56 L92 98 L88 128 L52 128 L48 98 Z" stroke-width="1.8"/>' +
-          // Ribcage schematic arcs
-          '<path d="M55 64 Q70 60 85 64 M56 73 Q70 69 84 73 M58 82 Q70 79 82 82 M60 91 Q70 88 80 91" fill="none" stroke-width="1.1" opacity="0.7"/>' +
-          '<line x1="70" y1="51" x2="70" y2="124" fill="none" stroke-width="1.2" opacity="0.75"/>' +
-          // Pelvis
-          '<path d="M52 128 L88 128 L91 143 L76 149 L64 149 L49 143 Z" stroke-width="1.6"/>' +
-          // Left arm
-          '<path d="M44 56 L33 96 L24 134 L28 142 L34 136 L42 100 L48 72" stroke-width="1.6"/>' +
-          // Right arm
-          '<path d="M96 56 L107 96 L116 134 L112 142 L106 136 L98 100 L92 72" stroke-width="1.6"/>' +
-          // Left leg
-          '<path d="M51 144 L55 198 L53 248 L47 256 L61 256 L63 246 L66 196 L68 149" stroke-width="1.7"/>' +
-          // Right leg
-          '<path d="M89 144 L85 198 L87 248 L93 256 L79 256 L77 246 L74 196 L72 149" stroke-width="1.7"/>' +
-          // Joint telemetry nodes
-          '<circle cx="44" cy="58" r="2.2" fill="' + tone + '"/>' +
-          '<circle cx="96" cy="58" r="2.2" fill="' + tone + '"/>' +
-          '<circle cx="70" cy="74" r="2.5" fill="' + tone + '"/>' +
-          '<circle cx="59" cy="198" r="2" fill="' + tone + '"/>' +
-          '<circle cx="81" cy="198" r="2" fill="' + tone + '"/>' +
+        // Original human spacesuit silhouette (supplied human_suit_front.svg).
+        '<g class="mg-human-suit" style="color:' + tone + '">' +
+          "<g stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"currentColor\" fill-opacity=\"0.08\">" +
+          "<path d=\"M70 14 C59 14 53 21 53 33 L55 43 Q57 48 63 51 H77 Q83 48 85 43 L87 33 C87 21 81 14 70 14 Z\"/>" +
+          "<path d=\"M60 24 Q70 20 80 24 L83 32 L81 42 Q70 47 59 42 L57 32 Z\" fill-opacity=\"0.16\"/>" +
+          "<path d=\"M63 51 L62 55 L51 58 Q46 59 43 64 L48 85 L51 99 L53 112 L56 121 H84 L87 112 L89 99 L92 85 L97 64 Q94 59 89 58 L78 55 L77 51\" />" +
+          "<path d=\"M48 62 Q43 61 38 66 L34 79 L31 95 L28 113 L24 132 L23 141 L27 149 L32 151 L36 147 L35 139 L38 132 L41 114 L46 96 L49 82 Z\"/>" +
+          "<path d=\"M92 62 Q97 61 102 66 L106 79 L109 95 L112 113 L116 132 L117 141 L113 149 L108 151 L104 147 L105 139 L102 132 L99 114 L94 96 L91 82 Z\"/>" +
+          "<path d=\"M56 121 H84 L89 135 L85 148 Q77 154 73 154 H67 Q63 154 55 148 L51 135 Z\"/>" +
+          "<path d=\"M54 144 L51 160 L52 179 L56 198 L54 219 L54 241 L50 249 L50 256 H66 L68 251 L68 226 L67 201 L69 174 L69 155 L65 151 Z\"/>" +
+          "<path d=\"M86 144 L89 160 L88 179 L84 198 L86 219 L86 241 L90 249 L90 256 H74 L72 251 L72 226 L73 201 L71 174 L71 155 L75 151 Z\"/>" +
+          "<g stroke-width=\"1.05\" stroke-opacity=\"0.55\" fill=\"none\">" +
+          "<path d=\"M60 26 L64 29 H76 L80 26 M59 43 Q70 49 81 43 M62 55 L67 58 H73 L78 55\"/>" +
+          "<path d=\"M52 66 Q59 61 66 62 L68 72 L66 88 L55 87 L51 80 Z M88 66 Q81 61 74 62 L72 72 L74 88 L85 87 L89 80 Z\" fill=\"currentColor\" fill-opacity=\"0.16\"/>" +
+          "<path d=\"M70 61 V92 M55 92 L70 96 L85 92 M55 101 L70 105 L85 101 M57 111 L70 114 L83 111\"/>" +
+          "<path d=\"M54 124 Q70 130 86 124 M57 135 L63 143 H77 L83 135 M70 130 V148\"/>" +
+          "<path d=\"M38 68 L45 67 L47 76 L43 87 L37 86 L34 81 Z M102 68 L95 67 L93 76 L97 87 L103 86 L106 81 Z\"/>" +
+          "<path d=\"M32 98 L41 100 M29 109 L37 111 L34 130 L26 128 M108 98 L99 100 M111 109 L103 111 L106 130 L114 128\"/>" +
+          "<path d=\"M24 134 L34 137 M116 134 L106 137 M27 141 L29 146 M113 141 L111 146\"/>" +
+          "<path d=\"M57 155 L64 157 L65 179 L62 190 L56 187 L55 173 Z M83 155 L76 157 L75 179 L78 190 L84 187 L85 173 Z\" fill=\"currentColor\" fill-opacity=\"0.16\"/>" +
+          "<path d=\"M56 195 L60 191 L65 195 L65 204 L59 208 L56 204 Z M84 195 L80 191 L75 195 L75 204 L81 208 L84 204 Z\"/>" +
+          "<path d=\"M57 214 L62 211 L64 217 L64 239 H57 Z M83 214 L78 211 L76 217 L76 239 H83 Z\"/>" +
+          "<path d=\"M55 242 H65 M75 242 H85 M51 251 H66 M74 251 H89\"/>" +
+          "</g>" +
+          "</g>" +
+        '</g>' +
+          '</g>' +
         '</g>' +
       '</svg>'
     );

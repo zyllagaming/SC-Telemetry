@@ -1,0 +1,918 @@
+{
+  "anvil": {
+    "version": "4.3.0",
+    "source": "demo",
+    "status": "demo",
+    "demoScene": "anvil",
+    "message": "",
+    "passFrom": "not found",
+    "seq": 1,
+    "updatedMs": 1798823593142,
+    "game": {
+      "state": "IN_GAME",
+      "menuOpen": false,
+      "mode": "SC_Default",
+      "fps": 90,
+      "frameMs": 11.2,
+      "mainThreadMs": 6.4,
+      "renderThreadMs": 5.1,
+      "gpuMs": 9.2,
+      "vramUsedMb": 11420,
+      "vramBudgetMb": 15360,
+      "pingMs": 34,
+      "packetLoss": 0,
+      "serverFps": 20,
+      "serverHitches": 2,
+      "shard": "pub_us1b_042",
+      "shardId": "shard-us1b-042"
+    },
+    "actor": {
+      "player": "Test Pilot",
+      "locomotion": "SEATED",
+      "crewRole": "PILOT",
+      "seat": "Pilot",
+      "operatorMode": "FLIGHT",
+      "uecBalance": 1482500,
+      "location": [
+        "Stanton",
+        "microTech",
+        "New Babbage Approach"
+      ],
+      "jurisdiction": "microTech",
+      "armistice": true,
+      "crimeStat": 0,
+      "vitals": {
+        "health": {
+          "cur": 100,
+          "max": 100
+        },
+        "oxygen": {
+          "cur": 99,
+          "max": 100
+        },
+        "hunger": {
+          "cur": 89,
+          "max": 100
+        },
+        "thirst": {
+          "cur": 85,
+          "max": 100
+        },
+        "tempC": 37,
+        "heartRate": 78.0000002974041,
+        "gravity": 1,
+        "pressure": 1,
+        "intoxication": 0
+      },
+      "environment": {
+        "extTempC": -48.5,
+        "radiation": 0.02,
+        "breathable": true
+      },
+      "contract": {
+        "title": "Priority Atmospheric Supply Drop — microTech",
+        "giver": "microTech Logistics Division",
+        "objective": "Descend to New Babbage landing corridor & deploy armored payload (2/3)",
+        "done": 2,
+        "total": 3,
+        "endsAtMs": 1798824465142
+      }
+    },
+    "vehicle": {
+      "name": "Anvil Liberator",
+      "className": "ANVL_Liberator",
+      "manufacturer": "Anvil Aerospace",
+      "type": "SPACESHIP",
+      "masterMode": "SCM",
+      "mmSpooled": true,
+      "hull": 0.98,
+      "shieldLevel": 0.88,
+      "shieldFaces": [
+        0.92,
+        0.88,
+        0.95,
+        0.76
+      ],
+      "h2": 0.84,
+      "qtFuel": 0.73,
+      "speed": 114.00000022305308,
+      "altitude": 4280.000002044653,
+      "radarAlt": 1240.0000014870204,
+      "vsi": -11.399999841384478,
+      "atmoDensity": 0.92,
+      "heading": 260.0000001672897,
+      "g": 1.4000000260228591,
+      "gPeak": 3.2,
+      "boostEngaged": false,
+      "boostReserve": 0.68,
+      "boostCritical": false,
+      "landed": false,
+      "gear": "RETRACTED",
+      "vtol": "DEPLOYED",
+      "transformation": "STANDARD",
+      "lights": true,
+      "doors": {
+        "open": "CLOSED",
+        "lock": "LOCKED"
+      },
+      "coupled": true,
+      "ifcs": {
+        "coupled": {
+          "en": true,
+          "act": true
+        },
+        "esp": {
+          "en": true,
+          "act": true
+        },
+        "gravityComp": {
+          "en": true,
+          "act": true
+        },
+        "gSafe": {
+          "en": true,
+          "act": true
+        },
+        "cruise": {
+          "en": true,
+          "act": false
+        },
+        "speedLimiter": {
+          "en": true,
+          "act": true
+        },
+        "proxAssist": {
+          "en": true,
+          "act": true
+        },
+        "stability": {
+          "en": true,
+          "act": true
+        },
+        "core": {
+          "en": true,
+          "act": true
+        },
+        "windComp": {
+          "en": true,
+          "act": true
+        },
+        "commandBehaviour": {
+          "en": true,
+          "act": true
+        },
+        "spacebrakeBoost": false,
+        "gSafeDisabledBoost": false,
+        "lightAmp": true,
+        "coursePrediction": false,
+        "advHudScm": false,
+        "advHudNav": false,
+        "advHudLabels": false
+      },
+      "quantum": {
+        "state": "IDLE",
+        "spool": 0,
+        "calib": 0,
+        "dest": "",
+        "eta": null,
+        "remainKm": null
+      },
+      "annunciators": [
+        {
+          "name": "PWR",
+          "state": "nominal"
+        },
+        {
+          "name": "WPN",
+          "state": "minor"
+        },
+        {
+          "name": "THR",
+          "state": "nominal"
+        },
+        {
+          "name": "SHLD",
+          "state": "off"
+        },
+        {
+          "name": "PROX",
+          "state": "nominal"
+        },
+        {
+          "name": "QDRV",
+          "state": "nominal"
+        },
+        {
+          "name": "RADR",
+          "state": "nominal"
+        },
+        {
+          "name": "MISL",
+          "state": "nominal"
+        },
+        {
+          "name": "COOL",
+          "state": "off"
+        },
+        {
+          "name": "HIT",
+          "state": "nominal"
+        }
+      ],
+      "power": {
+        "Coolers": true,
+        "Engines": true,
+        "Gravity": true,
+        "Life Support": true,
+        "Powerplant": true,
+        "Sensors": true,
+        "Shield Emit": true,
+        "Shield Gen": true,
+        "Weapons": true
+      }
+    },
+    "weapons": {
+      "preset": "Defense Turrets",
+      "presetIndex": 0,
+      "settings": {
+        "staggeredFire": false,
+        "gimbalsLocked": false,
+        "useLagPips": true,
+        "useSinglePips": false,
+        "precisionLines": true,
+        "magnifiedUi": false
+      },
+      "weapons": [
+        {
+          "name": "CF-557 Galdereen Repeater (Manned Turret)",
+          "powered": true,
+          "ready": true,
+          "group": true
+        },
+        {
+          "name": "CF-337 Panther Repeater (Port Remote Turret)",
+          "powered": true,
+          "ready": true,
+          "group": true
+        },
+        {
+          "name": "CF-337 Panther Repeater (Stbd Remote Turret)",
+          "powered": true,
+          "ready": true,
+          "group": true
+        },
+        {
+          "name": "M2C \"Swarm\" PDC",
+          "powered": true,
+          "ready": true,
+          "group": false
+        }
+      ],
+      "countermeasures": {
+        "DECOY": 96,
+        "NOISE": 10
+      }
+    },
+    "session": {
+      "startedAtMs": 1798821058142,
+      "uecDelta": 145000,
+      "deaths": 0,
+      "incaps": 1,
+      "webDelta": true,
+      "webDeaths": true,
+      "obsDelta": false,
+      "obsDeaths": false
+    },
+    "events": [
+      {
+        "type": "ACTOR_SPAWN",
+        "atMs": 1798822513142
+      },
+      {
+        "type": "ACTOR_ENTER_SEAT",
+        "atMs": 1798823353142
+      }
+    ],
+    "inVehicle": true,
+    "showChyron": true,
+    "resolvedMode": "SPACESHIP",
+    "context": {
+      "locomotion": "SEATED",
+      "seated": true,
+      "seatRole": "Pilot",
+      "crewRole": "PILOT",
+      "operatorMode": "FLIGHT",
+      "vehicleName": "Anvil Liberator",
+      "hasVehicleTelemetry": true,
+      "ground": false,
+      "mode": "SPACESHIP"
+    }
+  },
+  "salvage": {
+    "version": "4.3.0",
+    "source": "demo",
+    "status": "demo",
+    "demoScene": "salvage",
+    "message": "",
+    "passFrom": "not found",
+    "seq": 1,
+    "updatedMs": 1798823593149,
+    "game": {
+      "state": "IN_GAME",
+      "menuOpen": false,
+      "mode": "SC_Default",
+      "fps": 90,
+      "frameMs": 11.2,
+      "mainThreadMs": 6.4,
+      "renderThreadMs": 5.1,
+      "gpuMs": 9.2,
+      "vramUsedMb": 11420,
+      "vramBudgetMb": 15360,
+      "pingMs": 34,
+      "packetLoss": 0,
+      "serverFps": 20,
+      "serverHitches": 2,
+      "shard": "pub_us1b_042",
+      "shardId": "shard-us1b-042"
+    },
+    "actor": {
+      "player": "Test Pilot",
+      "locomotion": "SEATED",
+      "crewRole": "PILOT",
+      "seat": "Pilot",
+      "operatorMode": "SALVAGE",
+      "uecBalance": 1482500,
+      "location": [
+        "Stanton",
+        "Aaron Halo",
+        "Belt Sector 4B"
+      ],
+      "jurisdiction": "UEE Advocacy",
+      "armistice": false,
+      "crimeStat": 0,
+      "vitals": {
+        "health": {
+          "cur": 100,
+          "max": 100
+        },
+        "oxygen": {
+          "cur": 99,
+          "max": 100
+        },
+        "hunger": {
+          "cur": 84,
+          "max": 100
+        },
+        "thirst": {
+          "cur": 79,
+          "max": 100
+        },
+        "tempC": 36.8,
+        "heartRate": 71.00000020420352,
+        "gravity": 0,
+        "pressure": 0,
+        "intoxication": 0
+      },
+      "environment": {
+        "extTempC": -268.4,
+        "radiation": 0.04,
+        "breathable": false
+      },
+      "contract": {
+        "title": "Salvage the Argo MOLE",
+        "giver": "Adagio Holdings",
+        "objective": "Strip hull plating and structural salvage at wreck marker",
+        "done": 1,
+        "total": 2
+      }
+    },
+    "vehicle": {
+      "name": "Drake Vulture",
+      "className": "DRAK_Vulture",
+      "manufacturer": "Drake Interplanetary",
+      "type": "SPACESHIP",
+      "masterMode": "SCM",
+      "mmSpooled": true,
+      "hull": 0.95,
+      "shieldLevel": 0.82,
+      "shieldFaces": [
+        0.82
+      ],
+      "h2": 0.68,
+      "qtFuel": 0.57,
+      "speed": 0.4000000317649924,
+      "altitude": null,
+      "radarAlt": 14.433651046421677,
+      "vsi": 7.260569688296401e-09,
+      "atmoDensity": 0,
+      "heading": 64.00000009609579,
+      "g": 0.02,
+      "gPeak": 1.4,
+      "boostEngaged": false,
+      "boostReserve": 0.96,
+      "boostCritical": false,
+      "landed": false,
+      "gear": "DEPLOYED",
+      "lights": true,
+      "doors": {
+        "open": "OPENED",
+        "lock": "UNLOCKED"
+      },
+      "coupled": true,
+      "ifcs": {
+        "coupled": {
+          "en": true,
+          "act": true
+        },
+        "esp": {
+          "en": true,
+          "act": true
+        },
+        "gSafe": {
+          "en": true,
+          "act": true
+        },
+        "speedLimiter": {
+          "en": true,
+          "act": true
+        },
+        "proxAssist": {
+          "en": true,
+          "act": false
+        },
+        "stability": {
+          "en": true,
+          "act": true
+        },
+        "core": {
+          "en": true,
+          "act": true
+        },
+        "spacebrakeBoost": false,
+        "gSafeDisabledBoost": false,
+        "lightAmp": false,
+        "coursePrediction": false,
+        "advHudScm": false,
+        "advHudNav": false,
+        "advHudLabels": false
+      },
+      "quantum": {
+        "state": "IDLE",
+        "spool": 0,
+        "calib": 0,
+        "dest": "",
+        "eta": null,
+        "remainKm": null
+      },
+      "annunciators": [
+        {
+          "name": "PWR",
+          "state": "nominal"
+        },
+        {
+          "name": "WPN",
+          "state": "nominal"
+        },
+        {
+          "name": "THR",
+          "state": "nominal"
+        },
+        {
+          "name": "SHLD",
+          "state": "minor"
+        },
+        {
+          "name": "COOL",
+          "state": "nominal"
+        },
+        {
+          "name": "QDRV",
+          "state": "nominal"
+        },
+        {
+          "name": "RADR",
+          "state": "nominal"
+        },
+        {
+          "name": "PROX",
+          "state": "off"
+        },
+        {
+          "name": "HIT",
+          "state": "off"
+        },
+        {
+          "name": "MISL",
+          "state": "off"
+        }
+      ],
+      "power": {
+        "Coolers": true,
+        "Engines": true,
+        "Gravity": true,
+        "Life Support": true,
+        "Powerplant": true,
+        "Sensors": true,
+        "Shield Emit": true,
+        "Shield Gen": true,
+        "Weapons": true
+      }
+    },
+    "session": {
+      "startedAtMs": 1798821058149,
+      "uecDelta": 145000,
+      "deaths": 0,
+      "incaps": 1,
+      "webDelta": true,
+      "webDeaths": true,
+      "obsDelta": false,
+      "obsDeaths": false
+    },
+    "events": [
+      {
+        "type": "ACTOR_SPAWN",
+        "atMs": 1798822513149
+      },
+      {
+        "type": "ACTOR_ENTER_SEAT",
+        "atMs": 1798823353149
+      }
+    ],
+    "inVehicle": true,
+    "showChyron": true,
+    "resolvedMode": "SALVAGE",
+    "context": {
+      "locomotion": "SEATED",
+      "seated": true,
+      "seatRole": "Pilot",
+      "crewRole": "PILOT",
+      "operatorMode": "SALVAGE",
+      "vehicleName": "Drake Vulture",
+      "hasVehicleTelemetry": true,
+      "ground": false,
+      "mode": "SALVAGE"
+    }
+  },
+  "onfoot": {
+    "version": "4.3.0",
+    "source": "demo",
+    "status": "demo",
+    "demoScene": "onfoot",
+    "message": "",
+    "passFrom": "not found",
+    "seq": 1,
+    "updatedMs": 1798823593156,
+    "game": {
+      "state": "IN_GAME",
+      "menuOpen": false,
+      "mode": "SC_Default",
+      "fps": 90,
+      "frameMs": 11.2,
+      "mainThreadMs": 6.4,
+      "renderThreadMs": 5.1,
+      "gpuMs": 9.2,
+      "vramUsedMb": 11420,
+      "vramBudgetMb": 15360,
+      "pingMs": 34,
+      "packetLoss": 0,
+      "serverFps": 20,
+      "serverHitches": 2,
+      "shard": "pub_us1b_042",
+      "shardId": "shard-us1b-042"
+    },
+    "actor": {
+      "player": "Test Pilot",
+      "locomotion": "ON_FOOT",
+      "crewRole": "",
+      "seat": "",
+      "operatorMode": "",
+      "uecBalance": 1482500,
+      "location": [
+        "Stanton",
+        "Crusader",
+        "Daymar",
+        "Shubin Mining Facility SCD-1"
+      ],
+      "jurisdiction": "Crusader Industries",
+      "armistice": false,
+      "crimeStat": 0,
+      "vitals": {
+        "health": {
+          "cur": 94,
+          "max": 100
+        },
+        "oxygen": {
+          "cur": 98.40000003339065,
+          "max": 100
+        },
+        "hunger": {
+          "cur": 81,
+          "max": 100
+        },
+        "thirst": {
+          "cur": 74,
+          "max": 100
+        },
+        "tempC": 37.10000000259705,
+        "tempMaxC": 40,
+        "heartRate": 78.00000032463124,
+        "gravity": 0.34,
+        "pressure": 0.12,
+        "intoxication": 1
+      },
+      "environment": {
+        "extTempC": -34.199999993767086,
+        "radiation": 0.42,
+        "breathable": false
+      },
+      "contract": {
+        "title": "Clear Hostile Outpost — Daymar",
+        "giver": "Crusader Security",
+        "objective": "Neutralize remaining hostiles inside SCD-1 bunker (7/10)",
+        "done": 7,
+        "total": 10
+      }
+    },
+    "vehicle": null,
+    "session": {
+      "startedAtMs": 1798821058156,
+      "uecDelta": 145000,
+      "deaths": 0,
+      "incaps": 1,
+      "webDelta": true,
+      "webDeaths": true,
+      "obsDelta": false,
+      "obsDeaths": false
+    },
+    "events": [
+      {
+        "type": "ACTOR_SPAWN",
+        "atMs": 1798822273156
+      },
+      {
+        "type": "ACTOR_ENTER_SEAT",
+        "atMs": 1798822753156
+      },
+      {
+        "type": "ACTOR_LEAVE_SEAT",
+        "atMs": 1798823473156
+      }
+    ],
+    "inVehicle": false,
+    "showChyron": true,
+    "resolvedMode": "ON_FOOT",
+    "context": {
+      "locomotion": "ON_FOOT",
+      "seated": false,
+      "hasVehicleTelemetry": false,
+      "ground": false,
+      "mode": "ON_FOOT"
+    }
+  },
+  "turret": {
+    "version": "4.3.0",
+    "source": "demo",
+    "status": "demo",
+    "demoScene": "turret",
+    "message": "",
+    "passFrom": "not found",
+    "seq": 1,
+    "updatedMs": 1798823593162,
+    "game": {
+      "state": "IN_GAME",
+      "menuOpen": false,
+      "mode": "SC_Default",
+      "fps": 90,
+      "frameMs": 11.2,
+      "mainThreadMs": 6.4,
+      "renderThreadMs": 5.1,
+      "gpuMs": 9.2,
+      "vramUsedMb": 11420,
+      "vramBudgetMb": 15360,
+      "pingMs": 34,
+      "packetLoss": 0,
+      "serverFps": 20,
+      "serverHitches": 2,
+      "shard": "pub_us1b_042",
+      "shardId": "shard-us1b-042"
+    },
+    "actor": {
+      "player": "Test Pilot",
+      "locomotion": "SEATED",
+      "crewRole": "GUNNER",
+      "seat": "Dorsal Manned Turret",
+      "operatorMode": "TURRET",
+      "uecBalance": 1482500,
+      "location": [
+        "Stanton",
+        "Hurston",
+        "Aberdeen",
+        "Aberdeen Orbit"
+      ],
+      "jurisdiction": "Hurston Dynamics",
+      "armistice": false,
+      "crimeStat": 0,
+      "vitals": {
+        "health": {
+          "cur": 100,
+          "max": 100
+        },
+        "oxygen": {
+          "cur": 100,
+          "max": 100
+        },
+        "hunger": {
+          "cur": 88,
+          "max": 100
+        },
+        "thirst": {
+          "cur": 84,
+          "max": 100
+        },
+        "tempC": 37,
+        "heartRate": 92.0000006031858,
+        "gravity": 1,
+        "pressure": 1,
+        "intoxication": 0
+      },
+      "environment": {
+        "extTempC": -185,
+        "radiation": 0.04,
+        "breathable": false
+      },
+      "contract": {
+        "title": "VHRT Group Bounty — Aberdeen Belt",
+        "giver": "Bounty Hunters Guild",
+        "objective": "Provide dorsal turret cover and neutralize escort fighters (2/3)",
+        "done": 2,
+        "total": 3,
+        "endsAtMs": 1798824778162
+      }
+    },
+    "vehicle": {
+      "name": "Aegis Redeemer",
+      "className": "AEGS_Redeemer",
+      "manufacturer": "Aegis Dynamics",
+      "type": "SPACESHIP",
+      "masterMode": "SCM",
+      "mmSpooled": true,
+      "hull": 0.89,
+      "shieldLevel": 0.74,
+      "shieldFaces": [
+        0.74
+      ],
+      "h2": 0.79,
+      "qtFuel": 0.68,
+      "speed": 184.00000070371675,
+      "altitude": null,
+      "radarAlt": null,
+      "vsi": null,
+      "heading": 115.00000034467757,
+      "g": 1.9000000482548631,
+      "gPeak": 4.4,
+      "boostEngaged": false,
+      "boostReserve": 0.72,
+      "boostCritical": false,
+      "landed": null,
+      "gear": "RETRACTED",
+      "lights": true,
+      "doors": {
+        "open": "CLOSED",
+        "lock": "LOCKED"
+      },
+      "coupled": true,
+      "quantum": {
+        "state": "IDLE",
+        "spool": 0,
+        "calib": 0,
+        "dest": "",
+        "eta": null,
+        "remainKm": null
+      },
+      "annunciators": [
+        {
+          "name": "PWR",
+          "state": "nominal"
+        },
+        {
+          "name": "WPN",
+          "state": "nominal"
+        },
+        {
+          "name": "THR",
+          "state": "nominal"
+        },
+        {
+          "name": "SHLD",
+          "state": "minor"
+        },
+        {
+          "name": "PROX",
+          "state": "off"
+        },
+        {
+          "name": "QDRV",
+          "state": "nominal"
+        },
+        {
+          "name": "RADR",
+          "state": "nominal"
+        },
+        {
+          "name": "MISL",
+          "state": "off"
+        },
+        {
+          "name": "COOL",
+          "state": "nominal"
+        },
+        {
+          "name": "HIT",
+          "state": "minor"
+        }
+      ],
+      "power": {
+        "Coolers": true,
+        "Engines": true,
+        "Gravity": true,
+        "Life Support": true,
+        "Powerplant": true,
+        "Sensors": true,
+        "Shield Emit": true,
+        "Shield Gen": true,
+        "Weapons": true
+      }
+    },
+    "weapons": {
+      "preset": "Dorsal S4 Twin Turret",
+      "presetIndex": 0,
+      "settings": {
+        "staggeredFire": true,
+        "gimbalsLocked": false,
+        "useLagPips": true,
+        "useSinglePips": false,
+        "precisionLines": true,
+        "magnifiedUi": true
+      },
+      "weapons": [
+        {
+          "name": "AD4B Ballistic Gatling (Port)",
+          "powered": true,
+          "ready": true,
+          "group": true
+        },
+        {
+          "name": "AD4B Ballistic Gatling (Stbd)",
+          "powered": true,
+          "ready": true,
+          "group": true
+        }
+      ],
+      "countermeasures": {
+        "DECOY": 28,
+        "NOISE": 6
+      }
+    },
+    "turret": {
+      "lightAmp": true
+    },
+    "forceFeedback": {
+      "gunfire": 0.15000000000001185,
+      "stickShaker": 0
+    },
+    "session": {
+      "startedAtMs": 1798821058162,
+      "uecDelta": 145000,
+      "deaths": 0,
+      "incaps": 1,
+      "webDelta": true,
+      "webDeaths": true,
+      "obsDelta": false,
+      "obsDeaths": false
+    },
+    "events": [
+      {
+        "type": "ACTOR_SPAWN",
+        "atMs": 1798822513162
+      },
+      {
+        "type": "ACTOR_ENTER_SEAT",
+        "atMs": 1798823353162
+      }
+    ],
+    "inVehicle": true,
+    "showChyron": true,
+    "resolvedMode": "TURRET",
+    "context": {
+      "locomotion": "SEATED",
+      "seated": true,
+      "seatRole": "Gunner",
+      "crewRole": "GUNNER",
+      "operatorMode": "TURRET",
+      "vehicleName": "Aegis Redeemer",
+      "hasVehicleTelemetry": true,
+      "ground": false,
+      "mode": "TURRET"
+    }
+  }
+}

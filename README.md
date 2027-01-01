@@ -5,7 +5,16 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.3.0** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+Current version: **v4.3.1** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+
+## What's New in v4.3.1 (Stability, Accuracy & Glance Navigation)
+
+- **Stable flight display:** Fixed the Expanded pilot view jumping as vertical speed changed. Dashboard telemetry updates existing elements in place, and entry transitions run only when the view or mode changes. Near-zero vertical speed displays as 0.0.
+- **Return to Glance:** Expanded now has a large Glance button in the top bar and footer, including during quantum travel and standby. Both view choices are remembered.
+- **Accurate diagnostics and sessions:** Packet loss is displayed as the percentage reported by the game. Diagnostics and the star map follow live telemetry and show disconnected or last-known states. Session reset errors are now visible.
+- **Star map:** Location matching follows the reported location hierarchy, system topology is corrected, and labels avoid collisions. Maps open on the star map, with landing-zone details in a secondary tab.
+- **Clearer readings:** Salvage now shows Ship Speed, Tracked Contract and Net aUEC Change. Unknown states are labeled Unknown, and door and lock states are separate. Status text and footer controls are easier to read.
+- **Human silhouette:** On-foot health now uses a new original, theme-aware human spacesuit silhouette, colored by overall reported health only.
 
 ## What's New in v4.3.0 (State Icons, Salvage Redesign, Star Map & Polish)
 
@@ -106,3 +115,8 @@ This writes `dist_win/ZG_SC_Telemetry_v<version>.exe` plus an identical `dist_wi
 
 - `assets/zg_telemetry.ico`: multi-size icon (16, 24, 32, 48, 64, 128, 256 px) made from `assets/zg_emblem_512.png` by `tools/make_icon.py` (only needed if the emblem changes).
 - `tools/inspect_pe_resources.py <exe>`: lists the icon sizes and version strings embedded in a built `.exe`.
+## Session visibility and testing
+
+The **Web Dashboard: Show Net aUEC Change** setting controls every net balance-change readout in both Glance and Expanded. The Session window remains available to inspect the value on demand. OBS overlay visibility is controlled independently. Net aUEC change is the ending wallet balance minus the starting balance and includes purchases and transfers. Session duration counts time since the app started or the session was reset.
+
+Run frontend tests with `node tools/test_frontend.mjs`. When Chrome or Chromium is installed, this also runs browser integration tests against a local mock SSE server. Set `CHROME_PATH` to choose a browser executable.

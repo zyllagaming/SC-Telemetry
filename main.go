@@ -24,7 +24,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "4.3.0"
+const version = "4.3.1"
 
 // ---------- config ----------
 
@@ -334,6 +334,7 @@ type ActorOut struct {
 	OperatorMode string          `json:"operatorMode"`
 	UecBalance   int64           `json:"uecBalance"`
 	Location     []string        `json:"location"`
+	LocationIds  []string        `json:"locationIds,omitempty"`
 	Jurisdiction string          `json:"jurisdiction"`
 	Armistice    *bool           `json:"armistice"` // nil = location/armistice not reported
 	CrimeStat    uint32          `json:"crimeStat"`
@@ -441,10 +442,10 @@ type SessionOut struct {
 	UecDelta    *int64 `json:"uecDelta"`
 	Deaths      uint32 `json:"deaths"`
 	Incaps      uint32 `json:"incaps"`
-	WebDelta  bool   `json:"webDelta"`
-	WebDeaths bool   `json:"webDeaths"`
-	ObsDelta  bool   `json:"obsDelta"`
-	ObsDeaths bool   `json:"obsDeaths"`
+	WebDelta    bool   `json:"webDelta"`
+	WebDeaths   bool   `json:"webDeaths"`
+	ObsDelta    bool   `json:"obsDelta"`
+	ObsDeaths   bool   `json:"obsDeaths"`
 }
 
 type WeaponOut struct {
@@ -552,7 +553,8 @@ func normalize(f *pb.TelemetryStreamResponse, cc *contractCache, eventRing *[]Ev
 			}
 			if n := d.GetNetwork(); n != nil {
 				go_.PingMs = p(f64(n.GetPingMs()))
-				go_.PacketLoss = p(f64(n.GetPacketLossPercent()))
+				// Already expressed in percent by the SDK; do not rescale.
+				go_.PacketLoss = cleanPF(f64(n.GetPacketLossPercent()))
 			}
 			if sv := d.GetServer(); sv != nil {
 				go_.ServerFps = p(f64(sv.GetFps()))
@@ -579,6 +581,7 @@ func normalize(f *pb.TelemetryStreamResponse, cc *contractCache, eventRing *[]Ev
 					n = h.GetId()
 				}
 				ao.Location = append(ao.Location, n)
+				ao.LocationIds = append(ao.LocationIds, h.GetId())
 			}
 			if j := l.GetJurisdiction(); j != nil {
 				ao.Jurisdiction = j.GetDisplayName()

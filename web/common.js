@@ -195,3 +195,140 @@ function zgJurisdictionText(j) {
 function zgStickShakerText() {
   return 'STICK SHAKER';
 }
+
+// ---------- v4.3.1: shared telemetry formatting and in-place DOM updates ----------
+// Vertical speed: round first so values such as -0.01 never display as -0.0.
+function zgVsiText(v, digits=1) {
+  if (v == null || v === '' || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  const text = n.toLocaleString('en-US', {maximumFractionDigits: digits, minimumFractionDigits: digits});
+  if (Number(text.replace(/,/g, '')) === 0) return (0).toFixed(digits);
+  return n > 0 ? '+' + text : text;
+}
+
+// CIG reports packet loss already in percent.
+function zgPacketLossText(v) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+  return v.toFixed(1) + '%';
+}
+
+// Reconcile existing nodes instead of replacing the whole subtree on every SSE
+// tick. This preserves running animations, focus, scroll and pointer targets.
+function zgPatchHTML(el, html) {
+  if (!el) return;
+  html = String(html == null ? '' : html);
+  const doc = el.ownerDocument;
+  if (!doc || typeof doc.createElement !== 'function') {
+    if (el.innerHTML !== html) el.innerHTML = html;
+    return;
+  }
+  if (el._zgHTML === html) return;
+  el._zgHTML = html;
+  const tpl = doc.createElement('template');
+  tpl.innerHTML = html;
+
+  const sameKind = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && a.namespaceURI === b.namespaceURI;
+  const attr = (n, k) => n.nodeType === 1 ? n.getAttribute(k) : null;
+  const keys = ['id', 'data-state-kind', 'data-map-sys', 'data-map-tab'];
+  function identity(n) {
+    if (n.nodeType !== 1) return '';
+    for (const k of keys) {
+      const v = n.getAttribute(k);
+      if (v != null) return k + '=' + v;
+    }
+    return '';
+  }
+  function compatible(a, b) {
+    if (!a || !b || !sameKind(a, b)) return false;
+    const ia = identity(a), ib = identity(b);
+    return ia === ib;
+  }
+  function score(a, b) {
+    if (!compatible(a, b)) return 0;
+    if (a.nodeType !== 1) return a.nodeValue === b.nodeValue ? 3 : 1;
+    if (identity(a)) return 6;
+    const ca = attr(a, 'class') || '', cb = attr(b, 'class') || '';
+    if (ca === cb) return 4;
+    const fa = ca.split(/\s+/)[0], fb = cb.split(/\s+/)[0];
+    if (fa && fa === fb) return 3;
+    return 1;
+  }
+  function sync(a, b) {
+    if (a.nodeType === 3 || a.nodeType === 8) {
+      if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue;
+      return;
+    }
+    if (a.nodeType !== 1) return;
+    for (const p of Array.from(a.attributes)) {
+      if (!b.hasAttributeNS(p.namespaceURI, p.localName || p.name)) {
+        if (p.namespaceURI) a.removeAttributeNS(p.namespaceURI, p.localName);
+        else a.removeAttribute(p.name);
+      }
+    }
+    for (const p of Array.from(b.attributes)) {
+      if (a.getAttributeNS(p.namespaceURI, p.localName || p.name) !== p.value) {
+        if (p.namespaceURI) a.setAttributeNS(p.namespaceURI, p.name, p.value);
+        else a.setAttribute(p.name, p.value);
+      }
+    }
+    children(a, b);
+  }
+  function children(parent, next) {
+    let cur = parent.firstChild;
+    const desired = Array.from(next.childNodes);
+    for (let i = 0; i < desired.length; i++) {
+      const want = desired[i];
+      if (!cur) {
+        parent.appendChild(want);
+        continue;
+      }
+      let sc = score(cur, want);
+      if (sc < 4) {
+        // Look ahead a little when a conditional alert/banner appears or disappears.
+        let inserted = false;
+        for (let j = i + 1, look = 0; j < desired.length && look < 4; j++, look++) {
+          if (score(cur, desired[j]) >= 4 && score(cur, desired[j]) > sc) {
+            parent.insertBefore(want, cur);
+            inserted = true;
+            break;
+          }
+        }
+        if (inserted) continue;
+        let candidate = cur.nextSibling, found = null;
+        for (let look = 0; candidate && look < 4; look++, candidate = candidate.nextSibling) {
+          const s = score(candidate, want);
+          if (s >= 4 && s > sc) { found = candidate; break; }
+        }
+        if (found) {
+          while (cur && cur !== found) {
+            const gone = cur;
+            cur = cur.nextSibling;
+            parent.removeChild(gone);
+          }
+          sc = score(cur, want);
+        }
+      }
+      if (cur && compatible(cur, want)) {
+        sync(cur, want);
+        cur = cur.nextSibling;
+      } else {
+        const gone = cur;
+        if (gone) cur = gone.nextSibling;
+        parent.insertBefore(want, gone);
+        if (gone) parent.removeChild(gone);
+      }
+    }
+    while (cur) {
+      const gone = cur;
+      cur = cur.nextSibling;
+      parent.removeChild(gone);
+    }
+  }
+  children(el, tpl.content);
+}
+
+// Web visibility applies to all dashboard balance-change readouts.
+// The dedicated Session modal remains available on demand.
+function zgShowWebDelta(s) {
+  return !(s && s.session && s.session.webDelta === false);
+}

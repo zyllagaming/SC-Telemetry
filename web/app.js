@@ -103,6 +103,14 @@
     return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  // Remove completed entry animations so later visibility changes cannot replay them.
+  document.addEventListener('animationend', e => {
+    const el = e.target;
+    if (!el || !el.classList) return;
+    if (e.animationName === 'zgFadeSlideIn') el.classList.remove('zg-anim-enter');
+    if (e.animationName === 'panelIn') el.classList.remove('entering');
+  });
+
   function triggerEnterAnim(el) {
     if (!el || prefersReducedMotion()) return;
     el.classList.remove('zg-anim-enter');
@@ -138,15 +146,16 @@
     if (!body) return;
     const snap = s || lastSnap || {};
     const g = snap.game || {};
-    const statusTxt = (snap.source === 'demo') ? 'DEMO' : (snap.status || 'offline').toUpperCase();
+    const issue = telemetryIssue(snap);
+    const statusTxt = !bridgeConnected ? 'DISCONNECTED' : issue ? (issue.indexOf('STALE') === 0 ? 'STALE' : (lastSnapReceivedAt ? (snap.status || 'offline').toUpperCase() : 'WAITING')) : (snap.source === 'demo' ? 'DEMO' : (snap.status || 'offline').toUpperCase());
     const bridgeTxt = bridgeConnected ? 'CONNECTED (SSE)' : 'RECONNECTING…';
     const ageMs = lastSnapReceivedAt ? Math.max(0, Date.now() - lastSnapReceivedAt) : null;
     const ageTxt = ageMs == null ? '—' : (ageMs < 1000 ? (ageMs / 1000).toFixed(1) + 's ago' : Math.round(ageMs / 1000) + 's ago');
-    const pktLoss = g.packetLoss != null && !isNaN(g.packetLoss) ? (g.packetLoss * (g.packetLoss <= 1 ? 100 : 1)).toFixed(1) + '%' : '—';
+    const pktLoss = zgPacketLossText(g.packetLoss);
     const srvTxt = g.serverFps != null ? num(g.serverFps, 1) + ' FPS' + (g.serverHitches ? ' (' + g.serverHitches + ' hitches)' : '') : '—';
 
     const rows = [
-      ['Connection Status', statusTxt + ' · ' + bridgeTxt, (snap.status === 'live' || snap.source === 'demo') && bridgeConnected ? 'good' : 'warn'],
+      ['Connection Status', statusTxt + ' · ' + bridgeTxt, (snap.status === 'live' || snap.source === 'demo') && bridgeConnected && !issue ? 'good' : 'warn'],
       ['Passphrase Source', snap.passFrom || 'auto-detecting…', ''],
       ['Client FPS', g.fps != null ? Math.round(g.fps) + ' FPS' : '—', 'accent'],
       ['Frame Time', g.frameMs != null ? num(g.frameMs, 1) + ' ms' : '—', ''],
@@ -155,14 +164,14 @@
       ['Packet Loss', pktLoss, ''],
       ['Server FPS', srvTxt, ''],
       ['Shard (Local Only)', g.shard || '—', ''],
-      ['App Version', 'v' + (snap.version || '4.3.0'), ''],
+      ['App Version', 'v' + (snap.version || '4.3.1'), ''],
       ['Last Update Age', ageTxt, '']
     ];
-    body.innerHTML =
+    zgPatchHTML(body,
       '<div class="diag-grid">' +
         rows.map(r => '<div class="diag-cell"><div class="diag-lbl">' + esc(r[0]) + '</div><div class="diag-val ' + r[2] + '">' + esc(r[1]) + '</div></div>').join('') +
       '</div>' +
-      '<div class="diag-note">Passphrase value is never displayed or logged. Shard info is shown locally only and never exposed on /chyron.</div>';
+      '<div class="diag-note">Passphrase value is never displayed or logged. Shard info is shown locally only and never exposed on /chyron.</div>');
   }
 
   function renderSessionModal(s) {
@@ -190,27 +199,57 @@
           : '');
     }
 
-    body.innerHTML =
+    zgPatchHTML(body,
       '<div class="sess-hero-grid">' +
-        '<div class="sess-kpi"><div class="diag-lbl">SESSION DURATION</div><div class="sess-kpi-val">' + esc(earn.durationText) + '</div></div>' +
-        '<div class="sess-kpi"><div class="diag-lbl">aUEC EARNED THIS SESSION</div><div class="sess-kpi-val ' + earn.tone + '">' + esc(earn.deltaText) + '</div></div>' +
+        '<div class="sess-kpi"><div class="diag-lbl">SINCE APP START/RESET</div><div class="sess-kpi-val">' + esc(earn.durationText) + '</div></div>' +
+        '<div class="sess-kpi"><div class="diag-lbl">NET aUEC CHANGE</div><div class="sess-kpi-val ' + earn.tone + '">' + esc(earn.deltaText) + '</div></div>' +
         '<div class="sess-kpi"><div class="diag-lbl">CURRENT BALANCE</div><div class="sess-kpi-val accent">' + esc(earn.balanceText) + '</div></div>' +
         '<div class="sess-kpi"><div class="diag-lbl">DEATHS / INCAPS</div><div class="sess-kpi-val">' + esc((sess.deaths || 0) + 'D · ' + (sess.incaps || 0) + 'I') + '</div></div>' +
       '</div>' +
       '<div class="m-sec">' +
         '<div class="m-sec-t">Tracked Contract Progress</div>' +
         contractHtml +
-      '</div>';
+      '</div>');
   }
 
-  function renderMapModal(s) {
+  let lastKnownMapActor = null;
+  let lastMapKey = '';
+
+  function telemetryIssue(snap) {
+    const s = snap || lastSnap;
+    if (!bridgeConnected) return 'Disconnected from the local telemetry app · reconnecting';
+    if (!s || !lastSnapReceivedAt) return 'Waiting for telemetry';
+    if (Date.now() - lastSnapReceivedAt >= 3000) return 'STALE · no new telemetry received';
+    if (s.status === 'stale') return 'STALE · ' + (s.message || 'Star Citizen has stopped sending telemetry');
+    if (s.source !== 'demo' && s.status !== 'live') return (s.status || 'offline').toUpperCase() + ' · telemetry unavailable';
+    return '';
+  }
+
+  function renderMapModal(s, force) {
     const body = $('mapModalBody');
     if (!body || !window.ZG_STARMAP) return;
     const snap = s || lastSnap || {};
-    body.innerHTML = window.ZG_STARMAP.renderMapModalBody(snap, {
+    let issue = telemetryIssue(snap);
+    let actor = snap.actor || null;
+    if (actor && Array.isArray(actor.location) && actor.location.length) {
+      lastKnownMapActor = { location: actor.location.slice(), locationIds: Array.isArray(actor.locationIds) ? actor.locationIds.slice() : null };
+    } else if (issue && lastKnownMapActor) {
+      actor = lastKnownMapActor;
+    }
+    if (!issue && (!actor || !((Array.isArray(actor.location) && actor.location.length) || (Array.isArray(actor.locationIds) && actor.locationIds.some(Boolean))))) {
+      issue = 'Location not reported by telemetry';
+    }
+    const key = JSON.stringify([actor && actor.location, actor && actor.locationIds, mapSelectedSystem, mapSelectedTab, issue]);
+    if (!force && key === lastMapKey) return;
+    lastMapKey = key;
+    const html = window.ZG_STARMAP.renderMapModalBody({ actor: actor }, {
       selectedSystem: mapSelectedSystem,
-      mapTab: mapSelectedTab
+      mapTab: mapSelectedTab,
+      stale: issue ? issue + (actor && actor.location && actor.location.length ? ' · showing last known location' : '') : ''
     });
+    const focused = document.activeElement;
+    zgPatchHTML(body, html);
+    if (focused && body.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
   }
 
   function openDiagModal() {
@@ -226,8 +265,13 @@
   function openMapModal() {
     mapSelectedSystem = null;
     mapSelectedTab = null;
-    renderMapModal(lastSnap);
+    renderMapModal(lastSnap, true);
     openModalEl($('mapModal'));
+  }
+
+  function refreshOpenInfoModals() {
+    if ($('diagModal') && !$('diagModal').hidden) renderDiagModal(lastSnap);
+    if ($('mapModal') && !$('mapModal').hidden) renderMapModal(lastSnap);
   }
 
   function setViewMode(vm) {
@@ -235,6 +279,15 @@
     const changed = next !== viewMode;
     viewMode = next;
     localStorage.setItem('zg_view_v41', viewMode);
+    // A direct link can override the initial view. After an explicit choice,
+    // remove that override so reloading keeps the view the user selected.
+    const current = new URLSearchParams(location.search);
+    if (current.has('view')) {
+      current.delete('view');
+      P.delete('view');
+      const qs = current.toString();
+      try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (_) {}
+    }
     document.documentElement.dataset.view = viewMode;
     document.body.classList.toggle('view-glance', viewMode === 'glance');
     document.body.classList.toggle('view-expanded', viewMode === 'expanded');
@@ -250,6 +303,9 @@
   document.body.classList.toggle('view-glance', viewMode === 'glance');
   document.body.classList.toggle('view-expanded', viewMode === 'expanded');
   if ($('viewGlanceBtn')) $('viewGlanceBtn').addEventListener('click', () => setViewMode('glance'));
+  ['backToGlanceBtn', 'backToGlanceFooterBtn', 'backToGlanceStandbyBtn', 'backToGlanceQuantumBtn'].forEach(id => {
+    if ($(id)) $(id).addEventListener('click', () => setViewMode('glance'));
+  });
   if ($('viewExpandedBtn')) $('viewExpandedBtn').addEventListener('click', () => setViewMode('expanded'));
   if ($('mapBtn')) $('mapBtn').addEventListener('click', openMapModal);
   if ($('glanceRoot')) {
@@ -407,10 +463,17 @@
 
   // Deployment state: keep all four reported states; absent = not reported.
   const deployLabel = (name, st) => {
-    if (!st) return name + ' —';
-    const m = { DEPLOYED: 'DN', RETRACTED: 'UP', DEPLOYING: 'DEPLOYING', RETRACTING: 'RETRACTING' };
-    return name + ' ' + (m[st] || st);
+    if (st == null || st === '' || st === 'UNSPECIFIED') return name + ' —';
+    switch (st) {
+      case 'DEPLOYED': return name + ' DN';
+      case 'RETRACTED': return name + ' UP';
+      case 'DEPLOYING': return name + ' DEPLOYING';
+      case 'RETRACTING': return name + ' RETRACTING';
+      default: return name + ' UNKNOWN';
+    }
   };
+  const doorInfo = v => window.ZG_GLANCE.stateIconInfo('doors', v || {});
+  const expandedState = (kind, v) => window.ZG_GLANCE.stateIconInfo(kind, v || {}).status;
 
   // Compass Heading Tape — continuously scrolling scale; the fixed center caret/bug
   // always sits exactly on the live heading (v4.0.1 fix: no snapping to 15° ticks).
@@ -521,7 +584,7 @@
       +        tile(deployLabel('GEAR', v.gear), v.gear === 'DEPLOYED' ? 'on' : '')
       +        tile(deployLabel('VTOL', v.vtol), v.vtol === 'DEPLOYED' ? 'on' : '')
       +        tile(v.landed == null ? 'LANDED —' : (v.landed ? 'LANDED' : 'AIRBORNE'), v.landed === true ? 'on' : '')
-      +        tile(v.transformation ? 'CFG ' + (v.transformation === 'STANDARD' ? 'STD' : v.transformation.slice(0, 4)) : 'CFG STD', v.transformation === 'DEPLOYED' ? 'on' : '')
+      +        tile(v.transformation ? 'CFG ' + (expandedState('transformation', v) === 'Unknown' ? 'UNKNOWN' : v.transformation === 'STANDARD' ? 'STD' : String(v.transformation).slice(0, 4)) : 'CFG —', '')
       +        tile(!v.ifcs ? 'NVG —' : (ifcs.lightAmp ? 'NVG ON' : 'NVG OFF'), ifcs.lightAmp ? 'on' : '')
       +        tile(!(ifcs.windComp) ? 'WIND —' : (ifcs.windComp.act ? 'WIND CMP' : 'WIND OFF'), ifcs.windComp && ifcs.windComp.act ? 'on' : '')
       + '    </div>'
@@ -529,7 +592,7 @@
       + '  </div>'
       // Right Column: Vertical Altitude Tape + VSI + AGL Radar Alt
       + '  <div class="pfd-tape-col">'
-      + '    <div class="pfd-tape-hdr">ALT ASL · VSI</div>'
+      + '    <div class="pfd-tape-hdr pfd-alt-hdr">ALT ASL · VSI</div>'
       + '    <div class="pfd-alt-wrap">'
       + '      <div class="pfd-tape alt">'
       +          altTicks
@@ -542,9 +605,9 @@
       + '        <span>-40</span>'
       + '      </div>'
       + '    </div>'
-      + '    <div class="pfd-subbox ' + aglCls + '">'
-      + '      <div class="k">RADAR AGL · VSI ' + (vsi == null ? '—' : (vsi >= 0 ? '+' : '') + num(vsi, 1)) + '</div>'
-      + '      <div class="v">' + (agl != null ? num(agl, 0) + ' m' : '—') + '</div>'
+      + '    <div class="pfd-subbox pfd-radar-box ' + aglCls + '">'
+      + '      <div class="pfd-radar-cell"><div class="k pfd-radar-label">RADAR AGL</div><div class="v">' + (agl != null ? num(agl, 0) + ' m' : '—') + '</div></div>'
+      + '      <div class="pfd-radar-cell"><div class="k pfd-radar-label" title="Vertical speed in m/s">VSI</div><div class="v pfd-vsi-val">' + zgVsiText(vsi, 1) + '</div></div>'
       + '    </div>'
       + '  </div>'
       + '</div>'
@@ -745,7 +808,7 @@
     if (!c || !c.title) {
       return '<div class="ct-empty">No contract currently tracked in mobiGlas.</div>';
     }
-    const prog = c.total > 0 ? (c.done + ' / ' + c.total + ' visible') : 'ACTIVE';
+    const prog = c.total > 0 ? (c.done + ' / ' + c.total + ' objectives') : 'TRACKED';
     const ratio = c.total > 0 ? (c.done / c.total) : null;
     let timerHtml = '';
     if (c.endsAtMs) {
@@ -820,7 +883,7 @@
             + '<div class="kv-grid g3">'
             + kv('Flight Regime', flightRegime(v), 'accent sm')
             + kv('Radar Alt (AGL)', v.radarAlt != null ? num(v.radarAlt, 0) + ' m' : '—')
-            + kv('Climb (VSI)', v.vsi != null ? (v.vsi >= 0 ? '+' : '') + num(v.vsi, 1) + ' m/s' : '—')
+            + kv('Climb (VSI)', v.vsi != null ? zgVsiText(v.vsi, 1) + ' m/s' : '—')
             + '</div>'
             + bar('Afterburner Boost', v.boostReserve, (v.boostEngaged ? 'ENGAGED · ' : '') + pct(v.boostReserve))
             + ifcsChips(v.ifcs, v.coupled);
@@ -871,12 +934,12 @@
             + '<div>' + bar('Quantum Fuel (QT)', v.qtFuel) + '</div>'
             + '</div>'
             + '<div class="chips">'
-            + '<span class="chip ' + (v.gear === 'DEPLOYED' ? 'on' : '') + '">GEAR: ' + esc(v.gear || '—') + '</span>'
-            + (v.vtol ? '<span class="chip ' + (v.vtol === 'DEPLOYED' ? 'on' : '') + '">VTOL: ' + esc(v.vtol) + '</span>' : '')
-            + (v.transformation ? '<span class="chip ' + (v.transformation === 'DEPLOYED' ? 'on' : '') + '">CONFIG: ' + esc(v.transformation) + '</span>' : '')
-            + '<span class="chip ' + (v.lights === true ? 'on' : '') + '">LIGHTS: ' + (v.lights == null ? '—' : (v.lights ? 'ON' : 'OFF')) + '</span>'
-            + '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">DOORS: ' + esc(v.doors && v.doors.open ? v.doors.open : '—') + '</span>'
-            + '<span class="chip ' + (q.state && q.state !== 'IDLE' && q.state !== 'OFF' ? 'on' : '') + '">QT: ' + esc(q.state || '—') + '</span>'
+            + '<span class="chip ' + (v.gear === 'DEPLOYED' ? 'on' : '') + '">GEAR: ' + esc(expandedState('gear', v)) + '</span>'
+            + (v.vtol ? '<span class="chip ' + (v.vtol === 'DEPLOYED' ? 'on' : '') + '">VTOL: ' + esc(expandedState('vtol', v)) + '</span>' : '')
+            + (v.transformation ? '<span class="chip ' + '' + '">CONFIG: ' + esc(expandedState('transformation', v)) + '</span>' : '')
+            + '<span class="chip ' + (v.lights === true ? 'on' : '') + '">LIGHTS: ' + (v.lights == null ? '—' : (v.lights === true ? 'ON' : v.lights === false ? 'OFF' : 'UNKNOWN')) + '</span>'
+            + '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">DOORS: ' + esc(doorInfo(v).doorStatus) + '</span><span class="chip">LOCK: ' + esc(doorInfo(v).lockStatus) + '</span>'
+            + '<span class="chip ' + (q.state && q.state !== 'IDLE' && q.state !== 'OFF' ? 'on' : '') + '">QT: ' + esc(expandedState('quantum', v)) + '</span>'
             + '</div>'
             + powerGrid(v.power, v, s);
         }
@@ -972,8 +1035,8 @@
             + '<div class="chips">'
             + '<span class="chip ' + (v.lights === true ? 'on' : '') + '">HEADLIGHTS: ' + (v.lights == null ? '—' : (v.lights ? 'ON' : 'OFF')) + '</span>'
             + (isOpenCabGround(v)
-            ? '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">TAILGATE: ' + esc(v.doors && v.doors.open ? v.doors.open : '—') + '</span><span class="chip">CAB: OPEN</span>'
-            : '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">HATCH: ' + esc(v.doors ? ((v.doors.open || '—') + ' / ' + (v.doors.lock || '—')) : '—') + '</span>')
+            ? '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">TAILGATE: ' + esc(doorInfo(v).doorStatus) + '</span><span class="chip">LOCK: ' + esc(doorInfo(v).lockStatus) + '</span><span class="chip">CAB: OPEN</span>'
+            : '<span class="chip ' + (v.doors && v.doors.open === 'OPENED' ? 'warn' : '') + '">HATCH: ' + esc(doorInfo(v).doorStatus + ' / LOCK: ' + doorInfo(v).lockStatus) + '</span>')
             + '</div>';
         }
       },
@@ -1020,7 +1083,7 @@
             + '<div class="kv-grid g3">'
             + kv('Speed', sp.v + ' ' + sp.u, 'accent')
             + kv('Radar Alt', v.radarAlt != null ? num(v.radarAlt, 1) + ' m' : '—')
-            + kv('VSI', v.vsi != null ? (v.vsi >= 0 ? '+' : '') + num(v.vsi, 2) + ' m/s' : '—')
+            + kv('VSI', v.vsi != null ? zgVsiText(v.vsi, 2) + ' m/s' : '—')
             + '</div>'
             + bar('Hydrogen Fuel', v.h2)
             + ifcsChips(v.ifcs, v.coupled);
@@ -1052,16 +1115,18 @@
 
     SALVAGE: [
       {
-        id: 'salvage_flight', title: 'Station-Keeping & Drift', sub: () => 'SALVAGE MODE', span: 'c6',
+        id: 'salvage_flight', title: 'Station-Keeping & Ship Speed', sub: () => 'SALVAGE MODE', span: 'c6',
         render: s => {
           const v = s.vehicle || {};
           const sp = spdFmt(v.speed);
           const earn = window.ZG_GLANCE && window.ZG_GLANCE.computeSessionEarnings ? window.ZG_GLANCE.computeSessionEarnings(s) : { deltaText: '—', tone: '' };
           return headingTape(v.heading)
             + '<div class="kv-grid g3">'
-            + kv('Drift Speed', sp.v + ' ' + sp.u, 'accent')
-            + kv('Session Δ', earn.deltaText, earn.tone === 'good' ? 'good sm' : earn.tone === 'crit' ? 'crit sm' : 'sm')
-            + kv('Doors', v.doors ? v.doors.open : '—', v.doors && (v.doors.open === 'OPENED' || v.doors.open === 'OPEN') ? 'warn sm' : 'sm')
+            + kv('Ship Speed', sp.v + ' ' + sp.u, 'accent')
+            + (zgShowWebDelta(s) ? kv('Net aUEC Change', earn.deltaText, earn.tone === 'good' ? 'good sm' : earn.tone === 'crit' ? 'crit sm' : 'sm') : '')
+            + kv('Doors', doorInfo(v).doorStatus, v.doors && (v.doors.open === 'OPENED' || v.doors.open === 'OPEN') ? 'warn sm' : 'sm')
+            + kv('Door Lock', doorInfo(v).lockStatus, 'sm')
+            + kv('Since App Start/Reset', earn.durationText || '—', 'sm')
             + '</div>'
             + bar('Hydrogen Fuel', v.h2)
             + bar('Quantum Fuel', v.qtFuel)
@@ -1346,7 +1411,7 @@
     visibleIds.forEach(id => {
       const d = defMap[id];
       const sec = document.createElement('section');
-      sec.className = 'panel ' + d.span + (animate ? ' entering' : '');
+      sec.className = 'panel ' + d.span + (animate && !prefersReducedMotion() ? ' entering' : '');
       sec.dataset.pid = id;
       sec.draggable = true;
       sec.innerHTML = ''
@@ -1419,8 +1484,8 @@
       if (!d) return;
       const subEl = sec.querySelector('[data-sub]');
       const bodyEl = sec.querySelector('[data-body]');
-      if (subEl) subEl.textContent = d.sub ? d.sub(snap) : '';
-      if (bodyEl) bodyEl.innerHTML = d.render(snap);
+      if (subEl) { const subTxt = String((d.sub ? d.sub(snap) : '') ?? ''); if (subEl.textContent !== subTxt) subEl.textContent = subTxt; }
+      if (bodyEl) zgPatchHTML(bodyEl, d.render(snap));
     });
   }
 
@@ -1457,7 +1522,7 @@
     if (stall) html += '<span class="mc-pill stall">STICK SHAKER</span>';
     majors.forEach(a => { html += '<span class="mc-pill">' + esc((labelMap[a.name] || a.name) + stateTag(a.state) + (a.state === 'major-flash' ? ' · FLASHING' : '')) + '</span>'; });
     minors.forEach(a => { html += '<span class="mc-pill">' + esc((labelMap[a.name] || a.name) + ' · MINOR' + (a.state === 'minor-flash' ? ' · FLASHING' : '')) + '</span>'; });
-    el.innerHTML = html;
+    zgPatchHTML(el, html);
     el.hidden = false;
   }
 
@@ -1557,7 +1622,6 @@
   // ---------- Main Render Loop ----------
   function render(s) {
     lastSnap = s;
-    lastSnapReceivedAt = Date.now();
     const isDemo = s.source === 'demo';
     const live = s.status === 'live' || isDemo;
     const mode = resolveMode(s);
@@ -1583,7 +1647,7 @@
     const mm = $('mmBadge');
     if (mode !== 'ON_FOOT' && v && v.masterMode) {
       mm.style.display = 'inline-block';
-      mm.textContent = v.masterMode === 'NAVIGATION' ? 'NAV' : v.masterMode;
+      mm.textContent = expandedState('masterMode', v);
       mm.className = 'badge ' + (v.masterMode === 'SCM' ? 'scm' : v.masterMode === 'STEALTH' ? 'stealth' : 'nav');
     } else {
       mm.style.display = 'none';
@@ -1660,11 +1724,14 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.3.0');
+    $('ribVer').textContent = 'v' + (s.version || '4.3.1');
 
     // Populate Settings modal session & diagnostics summary
     if ($('modalCredits')) $('modalCredits').textContent = (a && a.uecBalance != null) ? num(a.uecBalance, 0) + ' aUEC' : '— aUEC';
-    if ($('modalDelta')) $('modalDelta').textContent = deltaFmt(sess.uecDelta != null ? sess.uecDelta : 0);
+    if ($('modalDelta')) {
+      $('modalDelta').textContent = sess.uecDelta != null ? deltaFmt(sess.uecDelta) : '—';
+      $('modalDelta').parentElement.hidden = !zgShowWebDelta(s);
+    }
     if ($('modalDeaths')) $('modalDeaths').textContent = (sess.deaths || 0) + 'D · ' + (sess.incaps || 0) + 'I';
     if ($('modalDiag')) $('modalDiag').textContent = (g.fps != null ? Math.round(g.fps) + ' FPS' : '—') + ' · ' + (g.pingMs != null ? Math.round(g.pingMs) + ' ms' : '—');
 
@@ -1675,7 +1742,7 @@
       const rolePart = mode === 'GROUND' ? (seatTxt ? seatTxt.toUpperCase() : 'DRIVER')
         : mode === 'SEATED' ? (seatTxt ? seatTxt.toUpperCase() : 'CREW')
         : mode === 'ON_FOOT' ? (a && a.locomotion === 'EVA' ? 'EVA' : 'ON FOOT')
-        : (modeTxt + (v && v.masterMode ? ' / ' + (v.masterMode === 'NAVIGATION' ? 'NAV' : v.masterMode) : ''));
+        : (modeTxt + (v && v.masterMode ? ' / ' + expandedState('masterMode', v) : ''));
       $('shipSub').textContent = [rolePart, locLast].filter(Boolean).join(' · ') || 'Local Star Citizen 5.0 Telemetry';
       if (window.ZG_GLANCE) {
         window.ZG_GLANCE.render($('glanceRoot'), s, ctxGl, { bridgeConnected });
@@ -1696,7 +1763,7 @@
       patchGridBodies(mode, s);
     }
 
-    if ($('diagModal') && !$('diagModal').hidden) renderDiagModal(s);
+    refreshOpenInfoModals();
     if ($('sessionModal') && !$('sessionModal').hidden) renderSessionModal(s);
 
     updateMasterCaution(s);
@@ -1736,14 +1803,44 @@
     $(id).addEventListener('change', pushSessionConfig);
   });
 
-  $('resetSessionBtn').addEventListener('click', async () => {
+  let sessionResetPending = false;
+  async function resetSessionCounters(btn) {
+    if (sessionResetPending || !btn) return;
+    sessionResetPending = true;
+    const buttons = ['resetSessionBtn', 'sessionModalResetBtn'].map($).filter(Boolean);
+    const statuses = ['resetSessionStatus', 'sessionModalResetStatus'].map($).filter(Boolean);
+    if (btn._zgResetTimer) clearTimeout(btn._zgResetTimer);
+    const label = btn._zgResetLabel || btn.textContent;
+    btn._zgResetLabel = label;
+    buttons.forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+    statuses.forEach(st => { st.textContent = ''; st.classList.remove('error'); });
+    btn.textContent = 'Resetting…';
+    const statusEl = $(btn.id === 'resetSessionBtn' ? 'resetSessionStatus' : 'sessionModalResetStatus');
     try {
-      await fetch('/api/session/reset', { method: 'POST' });
-      const orig = $('resetSessionBtn').textContent;
-      $('resetSessionBtn').textContent = 'Reset!';
-      setTimeout(() => { $('resetSessionBtn').textContent = orig; }, 1200);
-    } catch (_) {}
-  });
+      const res = await fetch('/api/session/reset', { method: 'POST' });
+      if (!res.ok) {
+        if (res.status === 403) throw new Error('Reset denied. Session counters can only be reset on the PC running ZG Telemetry Deck.');
+        throw new Error('Could not reset session (HTTP ' + res.status + ').');
+      }
+      let data;
+      try { data = await res.json(); } catch (_) { throw new Error('Could not confirm session reset: invalid response.'); }
+      if (!data || data.ok !== true) throw new Error('Could not confirm session reset.');
+      btn.textContent = 'Session Reset!';
+      if (statusEl) statusEl.textContent = 'Session counters reset.';
+    } catch (err) {
+      btn.textContent = 'Reset failed';
+      const message = err instanceof TypeError ? 'Could not reset session. The local telemetry app is unreachable.' : (err && err.message) || 'Could not reset session.';
+      if (statusEl) {
+        statusEl.textContent = message;
+        statusEl.classList.add('error');
+      }
+    } finally {
+      sessionResetPending = false;
+      buttons.forEach(b => { b.disabled = false; b.removeAttribute('aria-busy'); });
+      btn._zgResetTimer = setTimeout(() => { btn.textContent = label; btn._zgResetTimer = null; }, 1500);
+    }
+  }
+  $('resetSessionBtn').addEventListener('click', () => resetSessionCounters($('resetSessionBtn')));
 
   // ---------- Controls & Events ----------
   $('modeSel').addEventListener('change', e => {
@@ -1821,15 +1918,7 @@
   if ($('closeSessionModal')) $('closeSessionModal').addEventListener('click', () => closeModalEl($('sessionModal')));
   if ($('sessionModal')) $('sessionModal').addEventListener('click', e => { if (e.target === $('sessionModal')) closeModalEl($('sessionModal')); });
   if ($('sessionModalResetBtn')) {
-    $('sessionModalResetBtn').addEventListener('click', async () => {
-      try {
-        await fetch('/api/session/reset', { method: 'POST' });
-        const btn = $('sessionModalResetBtn');
-        const orig = btn.textContent;
-        btn.textContent = 'Session Reset!';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
-      } catch (_) {}
-    });
+    $('sessionModalResetBtn').addEventListener('click', () => resetSessionCounters($('sessionModalResetBtn')));
   }
 
   if ($('closeMapModal')) $('closeMapModal').addEventListener('click', () => closeModalEl($('mapModal')));
@@ -1922,36 +2011,57 @@
   }).catch(() => {});
 
   // Initial fast paint + SSE Connection
+  function receiveSnapshot(s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('Invalid telemetry snapshot');
+    lastSnapReceivedAt = Date.now();
+    render(s);
+  }
   const stateUrl = activeScene ? ('/api/state?scene=' + encodeURIComponent(activeScene)) : '/api/state';
-  fetch(stateUrl).then(r => r.json()).then(render).catch(() => {});
+  fetch(stateUrl).then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(s => {
+    if (!lastSnapReceivedAt) receiveSnapshot(s);
+  }).catch(() => {});
   function connect() {
     if (P.get('snap') === '1') return;
     if (es) es.close();
     const url = activeScene ? ('/events?scene=' + encodeURIComponent(activeScene)) : '/events';
-    es = new EventSource(url);
-    es.onopen = () => {
+    const stream = new EventSource(url);
+    es = stream;
+    stream.onopen = () => {
+      if (es !== stream) return;
       bridgeConnected = true;
       document.body.classList.remove('bridge-lost');
+      refreshOpenInfoModals();
     };
-    es.onmessage = ev => {
-      bridgeConnected = true;
-      document.body.classList.remove('bridge-lost');
-      try { render(JSON.parse(ev.data)); } catch (_) {}
+    stream.onmessage = ev => {
+      if (es !== stream) return;
+      try {
+        const s = JSON.parse(ev.data);
+        if (!s || typeof s !== 'object' || Array.isArray(s)) return;
+        bridgeConnected = true;
+        document.body.classList.remove('bridge-lost');
+        receiveSnapshot(s);
+      } catch (_) {}
     };
-    es.onerror = () => {
+    stream.onerror = () => {
+      if (es !== stream) return;
       bridgeConnected = false;
       document.body.classList.add('bridge-lost');
-      if (es) { try { es.close(); } catch (_) {} }
+      try { stream.close(); } catch (_) {}
       $('stDot').className = 'dot offline';
       $('stTxt').textContent = 'OFFLINE';
       $('alertBanner').classList.add('show');
-      $('alertMsg').textContent = 'CONNECTION LOST — Local telemetry bridge disconnected. Displayed data is stale. Reconnecting…';
+      $('alertMsg').textContent = 'CONNECTION LOST — Local telemetry bridge disconnected. Displaying last known data. Reconnecting…';
+      refreshOpenInfoModals();
       if (viewMode === 'glance' && lastSnap && window.ZG_GLANCE) {
         window.ZG_GLANCE.render($('glanceRoot'), lastSnap, zgResolveContext(lastSnap), { bridgeConnected: false });
       }
       setTimeout(connect, 1800);
     };
   }
+  setInterval(refreshOpenInfoModals, 500);
   if (P.get('demo') === '1' && !activeScene) {
     fetch('/api/demo?on=1', { method: 'POST' }).catch(() => {});
   }

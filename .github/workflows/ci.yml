@@ -38,6 +38,8 @@ jobs:
       - name: Go tests
         run: go test ./...
       - name: Frontend tests
+        env:
+          ZG_REQUIRE_BROWSER: "1"
         run: node tools/test_frontend.mjs
       - name: Vulnerability check
         run: |

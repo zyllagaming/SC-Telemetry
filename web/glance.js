@@ -132,7 +132,7 @@
     return '<svg class="gl-st-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
   }
 
-  function stateIconInfo(kind, v) {
+  function knownStateIconInfo(kind, v) {
     const veh = v || null;
     switch (kind) {
       case 'gear': {
@@ -390,6 +390,76 @@
     }
   }
 
+  const knownEnums = {
+    gear: ['DEPLOYED', 'RETRACTED', 'DEPLOYING', 'RETRACTING'],
+    vtol: ['DEPLOYED', 'ON', 'ACTIVE', 'RETRACTED', 'OFF', 'INACTIVE', 'DEPLOYING', 'RETRACTING', 'TRANSITIONING'],
+    doors: ['OPEN', 'OPENED', 'CLOSED', 'OPENING', 'CLOSING'],
+    quantum: ['OFF', 'IDLE', 'ALIGNING', 'SPOOLING', 'CALIBRATING', 'READY', 'TRAVELING', 'COOLDOWN'],
+    transformation: ['DEPLOYED', 'RETRACTED', 'STANDARD', 'DEFAULT', 'DEPLOYING', 'RETRACTING'],
+    masterMode: ['SCM', 'NAV', 'NAVIGATION', 'STEALTH']
+  };
+  function enumValue(v) {
+    if (v == null || v === '') return '';
+    const value = String(v).toUpperCase();
+    return value === 'UNSPECIFIED' ? '' : value;
+  }
+  function stateIconInfo(kind, v) {
+    const veh = v || {};
+    const neutral = svgWrap('<circle cx="12" cy="12" r="9" stroke-dasharray="2 2"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 16.5v.1"/>');
+    if (kind === 'doors') {
+      const d = veh.doors || {};
+      const o = enumValue(d.open), l = enumValue(d.lock);
+      let doorStatus, tone, svg = neutral;
+      switch (o) {
+        case '': doorStatus = 'Not reported'; tone = 'unrep'; break;
+        case 'OPEN':
+        case 'OPENED':
+        case 'OPENING':
+        case 'CLOSING':
+        case 'CLOSED': {
+          const base = knownStateIconInfo('doors', { doors: { open: o, lock: o === 'CLOSED' && l === 'LOCKED' ? 'LOCKED' : '' } });
+          doorStatus = ({ OPEN: 'Open', OPENED: 'Open', OPENING: 'Opening', CLOSING: 'Closing', CLOSED: 'Closed' })[o];
+          tone = base.tone;
+          svg = base.svg;
+          break;
+        }
+        default: doorStatus = 'Unknown'; tone = 'unrep';
+      }
+      let lockStatus;
+      switch (l) {
+        case '': lockStatus = 'Not reported'; break;
+        case 'LOCKED': lockStatus = 'Locked'; break;
+        case 'UNLOCKED': lockStatus = 'Unlocked'; break;
+        default: lockStatus = 'Unknown';
+      }
+      return {
+        kind: 'doors', label: 'DOORS', status: doorStatus, tone: tone,
+        reported: Boolean(o || l), svg: svg,
+        doorStatus: doorStatus, lockStatus: lockStatus,
+        detail: (o || l) ? 'Lock: ' + lockStatus : ''
+      };
+    }
+    const labels = { gear: 'GEAR', vtol: 'VTOL', quantum: 'QUANTUM', transformation: 'CONFIG', masterMode: 'MODE' };
+    if (Object.prototype.hasOwnProperty.call(knownEnums, kind)) {
+      const raw = kind === 'quantum' ? (veh.quantum && veh.quantum.state) : veh[kind];
+      const value = enumValue(raw);
+      if (!value || !knownEnums[kind].includes(value)) {
+        return { kind: kind, label: labels[kind], status: value ? 'Unknown' : 'Not reported', tone: 'unrep', reported: Boolean(value), svg: neutral };
+      }
+      const copy = Object.assign({}, veh);
+      if (kind === 'quantum') copy.quantum = Object.assign({}, veh.quantum, { state: value });
+      else copy[kind] = value;
+      if (kind === 'masterMode' && value === 'STEALTH') {
+        return { kind: kind, label: 'MODE', status: 'STEALTH', tone: 'active', reported: true, svg: knownStateIconInfo('masterMode', { masterMode: 'SCM' }).svg };
+      }
+      const info = knownStateIconInfo(kind, copy);
+      // Live interpretation per ship has not been verified; keep configuration neutral.
+      if (kind === 'transformation' && info.tone !== 'trans') info.tone = 'off';
+      return info;
+    }
+    return knownStateIconInfo(kind, v);
+  }
+
   function buildStateIcons(v, kinds) {
     const list = kinds || ['gear', 'vtol', 'doors', 'lights', 'quantum', 'transformation', 'coupled', 'masterMode', 'landed'];
     return (
@@ -397,10 +467,11 @@
         list.map(function (k) {
           const info = stateIconInfo(k, v);
           return (
-            '<div class="gl-st-chip st-' + info.tone + '" data-state-kind="' + esc(info.kind) + '" title="' + esc(info.label + ': ' + info.status) + '">' +
+            '<div class="gl-st-chip st-' + info.tone + '" data-state-kind="' + esc(info.kind) + '" title="' + esc(info.label + ': ' + info.status + (info.detail ? ' · ' + info.detail : '')) + '">' +
               info.svg +
               '<div class="gl-st-lbl">' + esc(info.label) + '</div>' +
               '<div class="gl-st-val">' + esc(info.status) + '</div>' +
+              (info.detail ? '<div class="gl-st-detail">' + esc(info.detail) + '</div>' : '') +
             '</div>'
           );
         }).join('') +
@@ -602,11 +673,11 @@
         '<section class="gl-card gl-salv-contract">' +
           '<div class="gl-salv-c-top">' +
             '<div class="gl-salv-c-meta">' +
-              '<div class="gl-sec-lbl">ACTIVE SALVAGE CONTRACT' + (c.giver ? ' · ' + esc(c.giver.toUpperCase()) : '') + '</div>' +
+              '<div class="gl-sec-lbl">TRACKED CONTRACT' + (c.giver ? ' · ' + esc(c.giver.toUpperCase()) : '') + '</div>' +
               '<div class="gl-salv-c-title">' + esc(c.title || c.objective) + '</div>' +
               (c.objective && c.title ? '<div class="gl-salv-c-obj">' + esc(c.objective) + '</div>' : '') +
             '</div>' +
-            (hasProg ? '<div class="gl-salv-c-count">' + esc(done + ' / ' + c.total) + '</div>' : '') +
+            (hasProg ? '<div class="gl-salv-c-count" title="Completed objectives">' + esc(done + ' / ' + c.total) + '<div class="gl-salv-c-count-lbl">objectives</div></div>' : '') +
           '</div>' +
           (hasProg
             ? '<div class="gl-salv-prog-track"><div class="gl-salv-prog-fill" style="width:' + fillW + '%"></div></div>'
@@ -615,9 +686,9 @@
     } else {
       contractHtml =
         '<section class="gl-card gl-salv-contract gl-salv-contract-empty">' +
-          '<div class="gl-sec-lbl">SALVAGE CONTRACT</div>' +
-          '<div class="gl-salv-c-title muted">No salvage contract tracked</div>' +
-          '<div class="gl-salv-c-obj">Track a claim in the mobiGlas Contract Manager · SC 5.0 does not report scraper or cargo fill</div>' +
+          '<div class="gl-sec-lbl">TRACKED CONTRACT</div>' +
+          '<div class="gl-salv-c-title muted">No contract currently tracked</div>' +
+          '<div class="gl-salv-c-obj">Track a contract in the mobiGlas Contract Manager · SC 5.0 does not report scraper or cargo fill</div>' +
         '</section>';
     }
 
@@ -660,7 +731,7 @@
           '<section class="gl-card gl-zone-drift">' +
             '<div class="gl-sec-lbl">STATION-KEEPING</div>' +
             '<div class="gl-drift-hero">' +
-              '<div class="gl-m-lbl">DRIFT SPEED</div>' +
+              '<div class="gl-m-lbl" title="Reported ship speed">SHIP SPEED</div>' +
               '<div class="gl-drift-val">' + esc(drift.v) + '<span class="gl-m-u">' + esc(drift.u) + '</span></div>' +
             '</div>' +
             '<div class="gl-salv-ifcs-row">' +
@@ -689,11 +760,13 @@
           '</section>' +
 
           '<section class="gl-card gl-zone-earn">' +
-            '<div class="gl-sec-lbl">SESSION EARNINGS &amp; SYSTEMS</div>' +
+            '<div class="gl-sec-lbl">SESSION &amp; SYSTEMS</div>' +
             '<div class="gl-earn-box">' +
-              '<div class="gl-earn-lbl">SESSION Δ aUEC</div>' +
-              '<div class="gl-earn-val ' + earn.tone + '">' + esc(earn.deltaText) + '</div>' +
-              '<div class="gl-earn-sub">Balance: ' + esc(earn.balanceText) + ' · ' + esc(earn.durationText) + '</div>' +
+              (zgShowWebDelta(s) ?
+                '<div class="gl-earn-lbl">NET aUEC CHANGE</div>' +
+                '<div class="gl-earn-val ' + earn.tone + '" title="End balance minus starting balance, including purchases and transfers">' + esc(earn.deltaText) + '</div>' : '') +
+              '<div class="gl-earn-sub">Balance: ' + esc(earn.balanceText) + '</div>' +
+              '<div class="gl-earn-sub">Since app start/reset: ' + esc(earn.durationText) + '</div>' +
             '</div>' +
             '<div class="gl-bars-wrap">' +
               glBar('HYDROGEN', v.h2) +
@@ -725,7 +798,7 @@
     const flightFoot = [coupledTxt, gearChip].filter(Boolean).join(' · ') || 'FLIGHT INSTRUMENTS';
 
     const q = v.quantum || {};
-    const qtState = (q.state || '').toUpperCase();
+    const qtState = String(q.state || '').toUpperCase();
     const qtActive = qtState === 'TRAVELING';
 
     let zone1Title = 'FLIGHT';
@@ -763,7 +836,7 @@
         '</div>' +
         '<div class="gl-metric">' +
           '<div class="gl-m-lbl">VERTICAL SPEED</div>' +
-          '<div class="gl-m-val ' + vsiCls + '">' + (vsi != null ? (vsi > 0 ? '+' : '') + num(vsi, 1) : '—') + '<span class="gl-m-u">' + (vsi != null ? 'm/s' : '') + '</span></div>' +
+          '<div class="gl-m-val ' + vsiCls + '">' + (vsi != null ? zgVsiText(vsi, 1) : '—') + '<span class="gl-m-u">' + (vsi != null ? 'm/s' : '') + '</span></div>' +
         '</div>' +
         '<div class="gl-hdg-row">' +
           '<div class="gl-hdg">' + esc(hdgText) + '</div>' +
@@ -1040,8 +1113,8 @@
           const pending = container._zgPendingBodyHtml;
           container._zgPendingBodyHtml = null;
           const b = container.querySelector(':scope > .gl-body');
-          if (b && b.innerHTML !== pending) {
-            b.innerHTML = pending;
+          if (b && container._zgLastBodyHtml !== pending) {
+            zgPatchHTML(b, pending);
             container._zgLastBodyHtml = pending;
           }
         }
@@ -1082,7 +1155,7 @@
       container._zgPendingBodyHtml = null;
 
       if (container._zgLastBodyHtml !== bodyHtml) {
-        shell.bodyEl.innerHTML = bodyHtml;
+        zgPatchHTML(shell.bodyEl, bodyHtml);
         container._zgLastBodyHtml = bodyHtml;
       }
       if (modeChanged) {

@@ -350,8 +350,8 @@ func TestAllKeyVehicleDemoScenes(t *testing.T) {
 	for _, sc := range []string{"anvil", "cyclone", "cyclone_seat", "ursa", "argo", "salvage", "aegis", "onfoot", "quantum", "turret"} {
 		sim := &demoSim{scene: sc}
 		s := sim.frame(time.Now())
-		if s.Version != "4.3.0" {
-			t.Fatalf("scene %s version = %q, want 4.2.0", sc, s.Version)
+		if s.Version != "4.3.1" {
+			t.Fatalf("scene %s version = %q, want 4.3.1", sc, s.Version)
 		}
 		if s.ResolvedMode == "" {
 			t.Fatalf("scene %s has empty ResolvedMode", sc)

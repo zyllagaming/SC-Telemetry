@@ -1,5 +1,5 @@
 ================================================================
-  ZG TELEMETRY DECK v4.3.0 — STAR CITIZEN 5.0 LOCAL TELEMETRY
+  ZG TELEMETRY DECK v4.3.1 — STAR CITIZEN 5.0 LOCAL TELEMETRY
   an app brought to you by ZG. (and Grok)
   Made by the Community · Strictly Display-Only · Local-Only
 ================================================================
@@ -76,6 +76,18 @@ Independent, unofficial community project; neither endorsed nor supported by
 Roberts Space Industries or Cloud Imperium Games. Star Citizen, Roberts Space
 Industries, and all related images, trademarks, and game content are the
 property of Cloud Imperium Rights LLC and Cloud Imperium Games.
+
+WHAT'S NEW IN v4.3.1 (STABILITY, ACCURACY & GLANCE NAVIGATION)
+------------------------------------------------------------
+- Stable flight display: Fixed the Expanded pilot view jumping as vertical speed changed. Dashboard telemetry updates existing elements in place, and entry transitions run only when the view or mode changes. Near-zero vertical speed displays as 0.0.
+- Return to Glance: Expanded now has a large Glance button in the top bar and footer, including during quantum travel and standby. Both view choices are remembered.
+- Accurate diagnostics and sessions: Packet loss is displayed as the percentage reported by the game. Diagnostics and the star map follow live telemetry and show disconnected or last-known states. Session reset errors are now visible.
+- Star map: Location matching follows the reported location hierarchy, system topology is corrected, and labels avoid collisions. Maps open on the star map, with landing-zone details in a secondary tab.
+- Clearer readings: Salvage now shows Ship Speed, Tracked Contract and Net aUEC Change. Unknown states are labeled Unknown, and door and lock states are separate. Status text and footer controls are easier to read.
+- Human silhouette: On-foot health now uses a new original, theme-aware human spacesuit silhouette, colored by overall reported health only.
+
+The web net aUEC change setting applies to all Glance and Expanded dashboard
+readouts. The Session window still shows it on demand. OBS settings are independent.
 
 WHAT'S NEW IN v4.3.0 (STATE ICONS, SALVAGE REDESIGN & STAR MAP)
   - Graphical inline SVG state icons in Glance (gear, VTOL, doors, lights,

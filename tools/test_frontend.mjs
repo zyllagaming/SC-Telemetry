@@ -213,7 +213,7 @@ const iconCases = [
   ['vtol', { vtol: 'DEPLOYING' }, 'Transition', 'trans', true],
   ['vtol', { vtol: 'UNSPECIFIED' }, 'Not reported', 'unrep', false],
   ['doors', { doors: { open: 'OPENED', lock: 'UNLOCKED' } }, 'Open', 'warn', true],
-  ['doors', { doors: { open: 'CLOSED', lock: 'LOCKED' } }, 'Locked', 'active', true],
+  ['doors', { doors: { open: 'CLOSED', lock: 'LOCKED' } }, 'Closed', 'active', true],
   ['doors', { doors: { open: 'CLOSED', lock: 'UNLOCKED' } }, 'Closed', 'off', true],
   ['doors', { doors: { open: 'OPENING', lock: 'UNLOCKED' } }, 'Opening', 'trans', true],
   ['doors', {}, 'Not reported', 'unrep', false],
@@ -229,7 +229,7 @@ const iconCases = [
   ['quantum', { quantum: { state: 'TRAVELING' } }, 'Quantum transit', 'active', true],
   ['quantum', { quantum: { state: 'COOLDOWN' } }, 'Cooldown', 'warn', true],
   ['quantum', { quantum: { state: '' } }, 'Not reported', 'unrep', false],
-  ['transformation', { transformation: 'DEPLOYED' }, 'Deployed', 'active', true],
+  ['transformation', { transformation: 'DEPLOYED' }, 'Deployed', 'off', true],
   ['transformation', { transformation: 'RETRACTED' }, 'Retracted', 'off', true],
   ['transformation', { transformation: 'DEPLOYING' }, 'Deploying', 'trans', true],
   ['transformation', { transformation: '' }, 'Not reported', 'unrep', false],
@@ -365,8 +365,96 @@ check('empty location stays honest (null)', locEmpty.system === null && locEmpty
 
 const mapSpaceHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'Aaron Halo', 'Belt Sector 4B'] } });
 check('space map renders schematic SVG + YOU ARE HERE', /<svg\b/.test(mapSpaceHtml) && /YOU ARE HERE/.test(mapSpaceHtml) && !/#[0-9a-fA-F]{3,8}\b/.test(mapSpaceHtml));
-const mapLzHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'ArcCorp', 'Area18'] } });
-check('major LZ renders City map coming soon + Star Map button', /City map coming soon/i.test(mapLzHtml) && /Area18/.test(mapLzHtml) && /data-map-tab="star"/.test(mapLzHtml));
+const defaultLzHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'ArcCorp', 'Area18'] } });
+check('major LZ defaults to star map with secondary landing-zone tab', /<svg\b/.test(defaultLzHtml) && /data-map-tab="city"/.test(defaultLzHtml) && !/City map coming soon/i.test(defaultLzHtml));
+const mapLzHtml = SM.renderMapModalBody({ actor: { location: ['Stanton', 'ArcCorp', 'Area18'] } }, { mapTab: 'city' });
+check('landing-zone secondary tab renders City map coming soon + Star Map button', /City map coming soon/i.test(mapLzHtml) && /Area18/.test(mapLzHtml) && /data-map-tab="star"/.test(mapLzHtml));
 
-console.log('\n' + pass + ' passed, ' + fail + ' failed');
+console.log('v4.3.1 accuracy, navigation and human silhouette');
+{
+  for (const v of [0, -0, -0.001, 0.001, -0.049]) {
+    check('VSI rounded zero ' + (Object.is(v,-0)?'negative zero':String(v)), ctx.zgVsiText(v) === '0.0', ctx.zgVsiText(v));
+  }
+  check('VSI positive and negative signs', ctx.zgVsiText(2.34) === '+2.3' && ctx.zgVsiText(-2.34) === '-2.3');
+  check('VSI missing stays unavailable', [null,undefined,'',NaN,Infinity].every(v => ctx.zgVsiText(v) === '—'));
+  check('VSI two decimal precision', ctx.zgVsiText(-0.001,2) === '0.00' && ctx.zgVsiText(-0.12,2) === '-0.12');
+
+  for (const v of [0,0.1,0.5,1,1.01,100]) {
+    check('packet loss is already percent: ' + v, ctx.zgPacketLossText(v) === v.toFixed(1) + '%');
+  }
+  check('packet loss missing stays unavailable', [null,undefined,NaN,Infinity,'0.5'].every(v => ctx.zgPacketLossText(v) === '—'));
+
+  const r = (loc,ids) => SM.resolveLocation(loc,ids);
+  const shubin = r(['Stanton','microTech','Shubin Mining Facility SM0-10']);
+  check('generic Shubin facility stays under microTech', shubin.system === 'stanton' && shubin.body === 'microtech', JSON.stringify(shubin));
+  const unknownShubin = r(['Unknown','Shubin Mining Facility']);
+  check('unknown system with generic Shubin remains unresolved', !unknownShubin.system && !unknownShubin.body, JSON.stringify(unknownShubin));
+  check('unparented generic Shubin remains unresolved', !r(['Shubin Mining Facility']).system);
+  const conflict = r(['Nyx','Stanton','Crusader','Daymar']);
+  check('conflicting systems never resolve to unrelated body', conflict.unresolved && !conflict.body, JSON.stringify(conflict));
+  const wrongParent = r(['Stanton','microTech','Daymar']);
+  check('moon outside its parent remains unresolved', wrongParent.system === 'stanton' && !wrongParent.body && wrongParent.unresolved, JSON.stringify(wrongParent));
+  const stable = r(['Localized system','Localized planet','Localized moon'],['stanton','stanton.crusader','stanton.daymar']);
+  check('stable IDs resolve independently of display names', stable.system === 'stanton' && stable.body === 'daymar', JSON.stringify(stable));
+  check('unknown system does not match later known body', !r(['Unknown System','Daymar']).system);
+  check('fuzzy facility text does not identify a body', !r(['Near Daymar Outpost']).body);
+  const special=String.fromCharCode(...[46,42,43,63,94,36,123,125,40,41,124,91,93,92]);
+  check('regex escaping matches literal special characters', [...special].every(c => new RegExp('^'+SM.escapeRegex(c)+'$').test(c)) && new RegExp('^'+SM.escapeRegex(special)+'$').test(special) && !new RegExp('^'+SM.escapeRegex('a.b')+'$').test('axb'));
+
+  const pyro=SM.SYSTEMS.pyro;
+  const pyro5=pyro.bodies.find(b=>b.key==='pyro5');
+  check('Pyro IV is a satellite of Pyro V', !pyro.bodies.some(b=>b.key==='pyro4') && pyro5.moons.some(m=>m.key==='pyro4'));
+  check('Pyro V map includes six moons', pyro5.moons.filter(m=>m.key!=='pyro4').length===6, pyro5.moons.map(m=>m.key).join(','));
+  const nyx=SM.SYSTEMS.nyx;
+  const glaciem=nyx.bodies.find(b=>b.label==='Glaciem Ring');
+  check('Delamar lies in Glaciem Ring between Nyx II and III', glaciem && glaciem.kind==='belt' && glaciem.moons.some(m=>m.key==='delamar') && nyx.bodies.find(b=>b.key==='nyx2').orbit < nyx.beltOrbit && nyx.beltOrbit < nyx.bodies.find(b=>b.key==='nyx3').orbit);
+  const halo=SM.SYSTEMS.stanton.bodies.find(b=>b.key==='aaron_halo');
+  check('Aaron Halo is rendered as a belt', halo.kind==='belt' && /AARON HALO/i.test(SM.renderStarMapSVG('stanton',null)));
+  check('stale map clears current-location marker', !/class="sm-beacon"/.test(SM.renderMapModalBody({actor:{location:['Nyx','Delamar']}},{stale:'STALE'})));
+  check('map legend identifies schematic positions', /not to scale/i.test(mapSpaceHtml) && /not live/i.test(mapSpaceHtml));
+
+  for(const kind of ['gear','vtol','quantum','transformation','masterMode']) {
+    const unknown=kind==='quantum'?{quantum:{state:99}}:{[kind]:99};
+    check(kind+' unknown enum remains Unknown',G.stateIconInfo(kind,unknown).status==='Unknown',JSON.stringify(G.stateIconInfo(kind,unknown)));
+    check(kind+' missing enum remains Not reported',G.stateIconInfo(kind,{}).status==='Not reported');
+  }
+  check('unknown door state does not imply closed',G.stateIconInfo('doors',{doors:{open:99}}).status==='Unknown');
+  const lockOnly=G.stateIconInfo('doors',{doors:{lock:'LOCKED'}});
+  check('known lock is preserved when door state is missing',lockOnly.doorStatus==='Not reported' && lockOnly.lockStatus==='Locked');
+  const closedLocked=G.buildStateIcons({doors:{open:'CLOSED',lock:'LOCKED'}},['doors']);
+  check('door and lock are displayed separately',closedLocked.includes('>Closed<') && closedLocked.includes('Lock: Locked'));
+  check('unknown lock remains Unknown',G.stateIconInfo('doors',{doors:{open:'OPENED',lock:99}}).lockStatus==='Unknown');
+
+  const delivery=JSON.parse(JSON.stringify(salvSnap));
+  delivery.actor.contract={title:'Delivery Assignment',objective:'Deliver package',done:1,total:2};
+  delivery.session.webDelta=true;
+  const deliveryHtml=renderGlance(delivery);
+  check('salvage labels report only measured data',deliveryHtml.includes('SHIP SPEED') && deliveryHtml.includes('TRACKED CONTRACT') && deliveryHtml.includes('NET aUEC CHANGE') && deliveryHtml.includes('Since app start/reset') && !/DRIFT SPEED|ACTIVE SALVAGE CONTRACT|SESSION EARNINGS/.test(deliveryHtml));
+  delivery.session.webDelta=false;
+  const hiddenHtml=renderGlance(delivery);
+  check('web visibility hides Glance salvage balance change',!hiddenHtml.includes('+68,500 aUEC') && !hiddenHtml.includes('NET aUEC CHANGE'));
+  delivery.actor.contract=null;
+  delete delivery.session.uecDelta;
+  const optionalHtml=renderGlance(delivery);
+  check('salvage missing optional contract and delta remain unreported',optionalHtml.includes('No contract currently tracked') && !optionalHtml.includes('+68,500 aUEC'));
+
+  const dashboard=fs.readFileSync(path.join(web,'dashboard.html'),'utf8');
+  const app=fs.readFileSync(path.join(web,'app.js'),'utf8');
+  for(const id of ['backToGlanceBtn','backToGlanceFooterBtn','backToGlanceStandbyBtn','backToGlanceQuantumBtn']) {
+    check(id+' exists and is wired to Glance',dashboard.includes('id="'+id+'"') && app.includes("'"+id+"'") && app.includes("$(id).addEventListener('click', () => setViewMode('glance'))"));
+  }
+
+  const healthy=V.renderMobiAnatomySVG(1,false);
+  const injured=V.renderMobiAnatomySVG(0.4,false);
+  const down=V.renderMobiAnatomySVG(0.1,true);
+  const unknownHealth=V.renderMobiAnatomySVG(null,false);
+  check('human silhouette uses supplied theme-aware artwork',healthy.includes('mg-human-suit') && healthy.includes('currentColor') && healthy.includes('viewBox="0 0 140 270"') && healthy.includes('mg-anatomy-svg') && healthy.includes('var(--accent)'));
+  check('human silhouette retains overall health states',injured.includes('#f59e0b') && down.includes('#ff5a5f') && unknownHealth.includes('#94a3b8'));
+  check('human silhouette is a complete SVG',healthy.startsWith('<svg') && healthy.endsWith('</svg>') && !healthy.includes('NaN'));
+}
+
+const { runBrowserTests } = await import('./test_browser.mjs');
+await runBrowserTests(check);
+
+console.log(String.fromCharCode(10) + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
