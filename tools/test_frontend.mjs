@@ -453,6 +453,129 @@ console.log('v4.3.1 accuracy, navigation and human silhouette');
   check('human silhouette is a complete SVG',healthy.startsWith('<svg') && healthy.endsWith('</svg>') && !healthy.includes('NaN'));
 }
 
+
+// ---------- v4.4.0 feature unit tests ----------
+console.log('\n--- v4.4.0: Master Mode Badge, On-Ring Shields, Power-State & Animated Vitals ---');
+{
+  // 1. Master Mode Badge mapping
+  const scm = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'SCM' } }, 'SPACESHIP');
+  const nav = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'NAVIGATION' } }, 'SPACESHIP');
+  const navShort = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'NAV' } }, 'SALVAGE');
+  const stealth = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'STEALTH' } }, 'SPACESHIP');
+  const unk = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'FUTURE_MODE' } }, 'SPACESHIP');
+  const unrep = ctx.zgMasterModeBadgeInfo({ vehicle: {} }, 'SPACESHIP');
+  const onFoot = ctx.zgMasterModeBadgeInfo({ vehicle: { masterMode: 'SCM' } }, 'ON_FOOT');
+  check('master mode SCM -> visible blue badge', scm.visible && scm.text === 'SCM' && scm.cls === 'mm-scm');
+  check('master mode NAVIGATION -> visible purple NAV badge', nav.visible && nav.text === 'NAV' && nav.cls === 'mm-nav');
+  check('master mode NAV short -> visible purple NAV badge', navShort.visible && navShort.text === 'NAV' && navShort.cls === 'mm-nav');
+  check('master mode STEALTH -> visible stealth badge', stealth.visible && stealth.text === 'STEALTH' && stealth.cls === 'mm-stealth');
+  check('master mode unknown -> dimmed dash', unk.visible && unk.text === '—' && unk.cls === 'mm-unknown');
+  check('master mode unreported -> dimmed dash', unrep.visible && unrep.text === '—' && unrep.cls === 'mm-unknown');
+  check('master mode hidden on foot', !onFoot.visible);
+
+  // 2. Shield ring on-ring labels
+  const s4 = V.renderConditionSVG({ vehicle: { name: 'Anvil Liberator' }, faces: [0.92, 0.88, 0.95, 0.76], level: 0.88 }).html;
+  check('4-face ring places FRONT/AFT/PORT/STBD SVG pills on ring',
+    s4.includes('data-shield-face="front"') && s4.includes('data-shield-face="aft"') &&
+    s4.includes('data-shield-face="port"') && s4.includes('data-shield-face="stbd"') &&
+    s4.includes('92%') && s4.includes('88%') && s4.includes('95%') && s4.includes('76%'));
+  const s1 = V.renderConditionSVG({ vehicle: { name: 'Aegis Sabre' }, faces: [0.74], level: 0.74 }).html;
+  check('1-face bubble ring places single centered BUBBLE SHIELD pill',
+    s1.includes('data-shield-face="bubble"') && s1.includes('BUBBLE SHIELD') && s1.includes('74%') && !s1.includes('data-shield-face="port"'));
+  const sAgg = V.renderConditionSVG({ vehicle: { name: 'Ship' }, faces: [], level: 0.60 }).html;
+  check('aggregate-only ring preserves LAYOUT NOT REPORTED',
+    sAgg.includes('data-shield-face="layout"') && sAgg.includes('LAYOUT NOT REPORTED') && !sAgg.includes('BUBBLE'));
+
+  // 3. Power-state controller transitions
+  const pwr = ctx.zgCreatePowerController({ bootDurationMs: 2000, flickerDurationMs: 750 });
+  const shipCtx = { mode: 'SPACESHIP' };
+  const snapOn = { status: 'live', vehicle: { power: { Powerplant: true } } };
+  const snapOff = { status: 'live', vehicle: { power: { Powerplant: false } } };
+  const snapNoPower = { status: 'live', vehicle: {} };
+
+  // First load already powered ON -> no boot sequence
+  check('power first-load ON -> instant on (no boot)', pwr.update(snapOn, shipCtx, 1000, false).phase === 'on');
+  // Transition ON -> OFF -> flicker_off then offline
+  check('power ON->OFF enters flicker_off', pwr.update(snapOff, shipCtx, 2000, false).phase === 'flicker_off');
+  check('power flicker mid-way stays flicker_off', pwr.update(snapOff, shipCtx, 2400, false).phase === 'flicker_off');
+  check('power flicker completes -> offline', pwr.update(snapOff, shipCtx, 2800, false).phase === 'offline');
+  // Transition OFF -> ON -> booting for 2s then on
+  const b0 = pwr.update(snapOn, shipCtx, 3000, false);
+  check('power OFF->ON enters booting', b0.phase === 'booting' && b0.progress === 0);
+  const b1 = pwr.update(snapOn, shipCtx, 4000, false);
+  check('power booting halfway advances progress and stepIndex', b1.phase === 'booting' && b1.progress === 0.5 && b1.stepIndex === 2);
+  check('power booting completes at 2s -> on', pwr.update(snapOn, shipCtx, 5050, false).phase === 'on');
+  // Unreported power or on-foot never gets stuck dark
+  pwr.update(snapOff, shipCtx, 6000, true);
+  check('power reduced motion ON->OFF is instant offline', pwr.getPhase() === 'offline');
+  check('power reduced motion OFF->ON is instant on', pwr.update(snapOn, shipCtx, 6100, true).phase === 'on');
+  pwr.update(snapOff, shipCtx, 6200, true);
+  check('power unreported clears offline (never stuck dark)', pwr.update(snapNoPower, shipCtx, 6300, false).phase === 'on');
+  pwr.reset();
+  check('power first-load OFF starts directly offline (no flicker)', pwr.update(snapOff, shipCtx, 7000, false).phase === 'offline');
+  check('power on-foot clears offline', pwr.update(snapOff, { mode: 'ON_FOOT' }, 7100, false).phase === 'on');
+
+  // 4. Vitals thresholds & ECG BPM tracking
+  check('health thresholds: normal/warn/crit/unrep',
+    ctx.zgClassifyVital('health', 0.95) === 'normal' &&
+    ctx.zgClassifyVital('health', 0.45) === 'warn' &&
+    ctx.zgClassifyVital('health', 0.25) === 'crit' &&
+    ctx.zgClassifyVital('health', 0.04) === 'crit' &&
+    ctx.zgClassifyVital('health', null) === 'unrep');
+  check('oxygen thresholds: normal/warn/crit',
+    ctx.zgClassifyVital('oxygen', 0.80) === 'normal' &&
+    ctx.zgClassifyVital('oxygen', 0.40) === 'warn' &&
+    ctx.zgClassifyVital('oxygen', 0.20) === 'crit');
+  check('body temp thresholds: normal/warn/crit',
+    ctx.zgClassifyVital('tempC', 36.8) === 'normal' &&
+    ctx.zgClassifyVital('tempC', 34.2) === 'warn' &&
+    ctx.zgClassifyVital('tempC', 39.8) === 'warn' &&
+    ctx.zgClassifyVital('tempC', 32.0) === 'crit' &&
+    ctx.zgClassifyVital('tempC', 42.0) === 'crit');
+  check('heart rate thresholds: normal/warn/crit',
+    ctx.zgClassifyVital('heartRate', 72) === 'normal' &&
+    ctx.zgClassifyVital('heartRate', 45) === 'warn' &&
+    ctx.zgClassifyVital('heartRate', 135) === 'warn' &&
+    ctx.zgClassifyVital('heartRate', 35) === 'crit' &&
+    ctx.zgClassifyVital('heartRate', 165) === 'crit');
+  check('intoxication thresholds: normal/warn/crit',
+    ctx.zgClassifyVital('intoxication', 0) === 'normal' &&
+    ctx.zgClassifyVital('intoxication', 1) === 'warn' &&
+    ctx.zgClassifyVital('intoxication', 2) === 'crit' &&
+    ctx.zgClassifyVital('intoxication', 3) === 'crit');
+  check('ECG period tracks reported BPM',
+    ctx.zgEcgDurationSec(60) === 1 &&
+    ctx.zgEcgDurationSec(120) === 0.5 &&
+    ctx.zgEcgDurationSec(150) === 0.4 &&
+    ctx.zgEcgDurationSec(null) === null);
+
+  const vtHtml = ctx.zgRenderVitalsTiles({
+    health: { cur: 20, max: 100 },
+    oxygen: { cur: 42, max: 100 },
+    tempC: 39.6,
+    heartRate: 120,
+    intoxication: 2
+  });
+  check('vitals tiles render 5 animated tiles + Stamina Not reported + --ecg-dur',
+    vtHtml.includes('data-vital-kind="health"') && vtHtml.includes('vt-crit') &&
+    vtHtml.includes('data-vital-kind="oxygen"') && vtHtml.includes('vt-warn') &&
+    vtHtml.includes('data-vital-kind="tempC"') &&
+    vtHtml.includes('--ecg-dur:0.5s') &&
+    vtHtml.includes('data-vital-kind="intoxication"') && vtHtml.includes('BDL 2/3') &&
+    vtHtml.includes('STAMINA') && vtHtml.includes('Not reported'));
+
+  const onFootGlance = renderGlance({
+    status: 'live',
+    actor: {
+      locomotion: 'ON_FOOT',
+      location: ['Stanton', 'microTech', 'New Babbage'],
+      vitals: { health: { cur: 95, max: 100 }, oxygen: { cur: 100, max: 100 }, tempC: 36.5, heartRate: 60, intoxication: 0 }
+    }
+  });
+  check('Glance On-Foot renders APP THRESHOLD badge and animated vitals stack',
+    onFootGlance.includes('APP THRESHOLD') && onFootGlance.includes('mg-vitals-stack') && onFootGlance.includes('--ecg-dur:1s'));
+}
+
 const { runBrowserTests } = await import('./test_browser.mjs');
 await runBrowserTests(check);
 

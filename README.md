@@ -5,7 +5,23 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.3.1** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+Current version: **v4.4.0** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+
+## What's New in v4.4.0 (Master Mode Badge, On-Ring Shields, Power-State & Animated Vitals)
+
+- **Top-bar SCM / NAV badge:** Always-visible master mode badge in both Glance and Expanded (landscape and 1080×1920 portrait), using dedicated blue for **SCM** and purple for **NAV** independent of manufacturer themes, and a dimmed `—` when unreported or unknown.
+- **Shield face percents on the ring:** Per-face shield percentages (**FRONT**, **AFT**, **PORT**, **STBD**) now sit directly on the ring arcs with fixed-width tabular-numeral pills (zero digit jitter) in both Expanded and Glance. Separate sector boxes in Expanded are removed so Total Shields and Hull Integrity bars are larger and easier to read. Single-face bubble shields show a centered **BUBBLE SHIELD** value; aggregate-only shields keep `LAYOUT NOT REPORTED`.
+- **Seated vehicle power-state display:** Driven strictly by reported `VehiclePowerState.powerplants`:
+  - Power OFF dims the dashboard with `SYSTEMS OFFLINE` (never blocking the top bar, Glance footer, or modals).
+  - OFF → ON plays a ~2 s cosmetic **Initializing Systems** sequence before lighting up.
+  - ON → OFF plays a brief, soft flicker (<3 Hz) before fading to `SYSTEMS OFFLINE`.
+  - First load while already powered ON skips boot; unreported power or On-Foot never gets stuck dark; `prefers-reduced-motion` uses instant transitions with no flicker. Includes a **Power: ON / OFF** demo toggle and a `cold_dark` demo scene.
+- **Animated On-Foot vitals (mobiGlas-inspired, original art):** Keeps the human silhouette on the left and adds a 5-tile animated vitals stack on the right (Health ring + cross, Body Temp figure + thermometer, Heart Rate ECG pulsing at reported BPM, Blood O₂ ring, Intoxication pill + 0–3 ring) plus dimmed Stamina (`Not reported`). Runs in CSS/SVG with zero DOM rebuilds on 10 Hz ticks and freezes cleanly under `prefers-reduced-motion`.
+  - **App-defined vitals thresholds (`APP THRESHOLD`):** Normal uses the active theme accent; Low is yellow; Critical is red with a gentle pulse.
+    - **Health & Blood O₂:** Low `≤ 50%`, Critical `≤ 25%` (includes `≤ 5%` LOW HEALTH).
+    - **Body Temp:** Low/Warn `< 35.0°C` or `> 39.0°C`, Critical `< 33.0°C` or `> 41.0°C`.
+    - **Heart Rate:** Low/Warn `< 50 BPM` or `> 120 BPM`, Critical `< 40 BPM` or `> 150 BPM`.
+    - **Intoxication (BDL 0–3):** Warn `BDL 1`, Critical `BDL 2–3`.
 
 ## What's New in v4.3.1 (Stability, Accuracy & Glance Navigation)
 

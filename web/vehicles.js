@@ -255,8 +255,36 @@
     return Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';
   }
 
+  // Fixed-width on-ring SVG pill badge (zero digit jitter, never overlaps ship wireframe).
+  function ringPill(faceKey, cx, cy, label, pctStr, color, w) {
+    w = w || 58;
+    const h = 24;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+    return (
+      '<g class="sh-ring-pill" data-shield-face="' + faceKey + '">' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="rgba(8,14,18,0.92)" stroke="' + color + '" stroke-width="1.2" stroke-opacity="0.72"/>' +
+        '<text class="sh-ring-lbl" x="' + cx + '" y="' + (y + 9.2) + '" text-anchor="middle" fill="rgba(186,214,226,0.82)">' + label + '</text>' +
+        '<text class="sh-ring-val" x="' + cx + '" y="' + (y + 20.6) + '" text-anchor="middle" fill="' + color + '">' + pctStr + '</text>' +
+      '</g>'
+    );
+  }
+
+  function ringBannerPill(faceKey, cx, cy, text, color, w) {
+    w = w || 168;
+    const h = 20;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+    return (
+      '<g class="sh-ring-pill sh-ring-banner" data-shield-face="' + faceKey + '">' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="rgba(8,14,18,0.92)" stroke="rgba(148,163,184,0.35)" stroke-width="1"/>' +
+        '<text class="sh-ring-banner-txt" x="' + cx + '" y="' + (y + 13.6) + '" text-anchor="middle" fill="' + color + '">' + text + '</text>' +
+      '</g>'
+    );
+  }
+
   // Shared Vehicle Condition SVG with exact-class silhouette + real shield arcs (1/2/4 faces).
-  // Prints each face value ONCE around the ring (never duplicates sector readouts).
+  // Places per-face % labels directly on the ring arcs with fixed-width pills (zero jitter).
   function renderVehicleConditionSVG(opts) {
     opts = opts || {};
     const sil = resolveVehicleSilhouette(opts.vehicle, opts.fallbackName, opts.isGround, opts.pose);
@@ -276,7 +304,7 @@
     }
 
     let arcs = '';
-    let labels = '';
+    let svgLabels = '';
     const has4 = faces.length >= 4;
     const has2 = faces.length === 2;
     const has1 = faces.length === 1;
@@ -289,52 +317,51 @@
         '<path d="M 34 115 A 58 58 0 0 1 34 45" stroke="' + faceColor(faces[2]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
         '<path d="M 126 45 A 58 58 0 0 1 126 115" stroke="' + faceColor(faces[3]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
       if (!compact) {
-        labels =
-          '<div class="vc-fl vc-fl-top" style="color:' + faceColor(faces[0]) + '">FRONT <b>' + facePctText(faces[0]) + '</b></div>' +
-          '<div class="vc-fl vc-fl-bot" style="color:' + faceColor(faces[1]) + '">AFT <b>' + facePctText(faces[1]) + '</b></div>' +
-          '<div class="vc-fl vc-fl-left" style="color:' + faceColor(faces[2]) + '">PORT <b>' + facePctText(faces[2]) + '</b></div>' +
-          '<div class="vc-fl vc-fl-right" style="color:' + faceColor(faces[3]) + '"><b>' + facePctText(faces[3]) + '</b> STBD</div>';
+        svgLabels =
+          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), faceColor(faces[0]), 58) +
+          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), faceColor(faces[1]), 58) +
+          ringPill('port', 10, 80, 'PORT', facePctText(faces[2]), faceColor(faces[2]), 54) +
+          ringPill('stbd', 150, 80, 'STBD', facePctText(faces[3]), faceColor(faces[3]), 54);
       }
     } else if (has2) {
       arcs =
         '<path d="M 27 72 A 58 58 0 0 1 133 72" stroke="' + faceColor(faces[0]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
         '<path d="M 133 88 A 58 58 0 0 1 27 88" stroke="' + faceColor(faces[1]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
       if (!compact) {
-        labels =
-          '<div class="vc-fl vc-fl-top" style="color:' + faceColor(faces[0]) + '">FRONT <b>' + facePctText(faces[0]) + '</b></div>' +
-          '<div class="vc-fl vc-fl-bot" style="color:' + faceColor(faces[1]) + '">AFT <b>' + facePctText(faces[1]) + '</b></div>';
+        svgLabels =
+          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), faceColor(faces[0]), 58) +
+          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), faceColor(faces[1]), 58);
       }
     } else if (has1) {
-      // BUBBLE SHIELD is reserved for exactly one reported shield face.
+      // BUBBLE SHIELD is reserved for exactly one reported shield face: single centered value on ring.
       const val = faces[0];
       arcs = '<circle cx="80" cy="80" r="58" stroke="' + faceColor(val) + '" stroke-width="6" fill="none" stroke-dasharray="14 5"/>';
       if (!compact) {
-        labels =
-          '<div class="vc-fl vc-fl-top" style="color:' + faceColor(val) + '">BUBBLE SHIELD <b>' + facePctText(val) + '</b></div>';
+        svgLabels = ringPill('bubble', 80, 12, 'BUBBLE SHIELD', facePctText(val), faceColor(val), 106);
       }
     } else if (level != null) {
       // Only aggregate shield health reported: neutral ring, layout unknown.
       arcs = '<circle cx="80" cy="80" r="58" stroke="rgba(180,210,205,0.45)" stroke-width="5" fill="none"/>';
       if (!compact) {
-        labels =
-          '<div class="vc-fl vc-fl-top" style="color:var(--muted)">SHIELDS <b>' + facePctText(level) + '</b> · LAYOUT NOT REPORTED</div>';
+        svgLabels = ringBannerPill('layout', 80, 10, 'SHIELDS ' + facePctText(level) + ' · LAYOUT NOT REPORTED', 'var(--muted, #94a3b8)', 212);
       }
     } else {
       arcs = '<circle cx="80" cy="80" r="58" stroke="rgba(180,210,205,0.16)" stroke-width="5" fill="none" stroke-dasharray="6 6"/>';
       if (!compact) {
-        labels = '<div class="vc-fl vc-fl-top" style="color:var(--muted)">SHIELDS NOT REPORTED</div>';
+        svgLabels = ringBannerPill('unrep', 80, 10, 'SHIELDS NOT REPORTED', 'var(--muted, #94a3b8)', 166);
       }
     }
 
+    const vb = compact ? '0 0 160 160' : '-34 -18 228 196';
     return {
       matched: sil.matched,
       html:
         '<div class="vc-svg-stage' + (compact ? ' compact' : '') + '">' +
-          labels +
-          '<svg class="vc-svg" viewBox="0 0 160 160" aria-label="' + sil.label + '">' +
+          '<svg class="vc-svg" viewBox="' + vb + '" aria-label="' + sil.label + '">' +
             '<circle cx="80" cy="80" r="58" stroke="rgba(255,255,255,0.06)" stroke-width="6.5" fill="none"/>' +
             arcs +
             sil.svg +
+            svgLabels +
           '</svg>' +
         '</div>'
     };
@@ -397,8 +424,6 @@
           "<path d=\"M55 242 H65 M75 242 H85 M51 251 H66 M74 251 H89\"/>" +
           "</g>" +
           "</g>" +
-        '</g>' +
-          '</g>' +
         '</g>' +
       '</svg>'
     );

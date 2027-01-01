@@ -17,6 +17,7 @@ type DemoSceneMeta struct {
 
 var demoSceneCatalog = []DemoSceneMeta{
 	{ID: "anvil", Label: "Anvil Liberator (Atmo PFD)", Mode: "SPACESHIP", Manufacturer: "Anvil Aerospace"},
+	{ID: "cold_dark", Label: "Anvil Liberator (Power Offline)", Mode: "SPACESHIP", Manufacturer: "Anvil Aerospace"},
 	{ID: "turret", Label: "Aegis Redeemer (Turret Gunner)", Mode: "TURRET", Manufacturer: "Aegis Dynamics"},
 	{ID: "cyclone", Label: "Tumbril Cyclone (Ground MFD)", Mode: "GROUND", Manufacturer: "Tumbril Land Systems"},
 	{ID: "standby", Label: "Standby / Waiting for Telemetry", Mode: "STANDBY", Manufacturer: "ZyllaGaming"},
@@ -578,6 +579,62 @@ func (d *demoSim) frame(now time.Time) *Snapshot {
 			Doors:        &DoorsOut{Open: "CLOSED", Lock: "UNLOCKED"},
 			Annunciators: nominalAnns(),
 			Power:        defaultPower(true),
+		}
+		s.Events = baseEvents
+
+	case "cold_dark":
+		s.Actor = &ActorOut{
+			Player:       "Bear_ZG",
+			Locomotion:   "SEATED",
+			CrewRole:     "PILOT",
+			Seat:         "Pilot",
+			OperatorMode: "FLIGHT",
+			UecBalance:   482150,
+			Location:     []string{"Stanton", "microTech", "New Babbage", "NBIS Hangar 04"},
+			Jurisdiction: "microTech",
+			Armistice:    pb_(true),
+			CrimeStat:    0,
+			Vitals: &Vitals{
+				Health:       &Gauge{Cur: 100, Max: 100},
+				Oxygen:       &Gauge{Cur: 100, Max: 100},
+				Hunger:       &Gauge{Cur: 92, Max: 100},
+				Thirst:       &Gauge{Cur: 89, Max: 100},
+				TempC:        p(36.6),
+				HeartRate:    p(68.0),
+				Gravity:      p(1.0),
+				Pressure:     p(1.0),
+				Intoxication: 0,
+			},
+			Environment: &EnvironmentOut{ExtTempC: p(21.0), Radiation: p(0.0), Breathable: pb_(true)},
+		}
+		s.Vehicle = &VehicleOut{
+			Name:         "Anvil Liberator",
+			ClassName:    "ANVL_Liberator",
+			Manufacturer: "Anvil Aerospace",
+			Type:         "SPACESHIP",
+			MasterMode:   "SCM",
+			Speed:        p(0.0),
+			Altitude:     p(120.0),
+			RadarAlt:     p(4.0),
+			VSI:          p(0.0),
+			Heading:      p(214.0),
+			Gear:         "DEPLOYED",
+			VTOL:         "RETRACTED",
+			Landed:       pb_(true),
+			Hull:         p(1.0),
+			ShieldLevel:  p(0.0),
+			ShieldFaces:  pfSlice(0, 0, 0, 0),
+			H2:           p(0.84),
+			QTFuel:       p(0.96),
+			Power: map[string]bool{
+				"Powerplant": false, "Engines": false, "Weapons": false,
+				"Coolers": false, "Life Support": false, "Gravity": false,
+				"Sensors": false, "Shield Gen": false, "Shield Emit": false,
+			},
+			Annunciators: []Ann{
+				{"PWR", "off"}, {"WPN", "off"}, {"THR", "off"}, {"SHLD", "off"}, {"COOL", "off"},
+				{"QDRV", "off"}, {"RADR", "off"}, {"PROX", "off"}, {"HIT", "off"}, {"MISL", "off"},
+			},
 		}
 		s.Events = baseEvents
 

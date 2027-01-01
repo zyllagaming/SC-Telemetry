@@ -1,5 +1,5 @@
 ================================================================
-  ZG TELEMETRY DECK v4.3.1 — STAR CITIZEN 5.0 LOCAL TELEMETRY
+  ZG TELEMETRY DECK v4.4.0 — STAR CITIZEN 5.0 LOCAL TELEMETRY
   an app brought to you by ZG. (and Grok)
   Made by the Community · Strictly Display-Only · Local-Only
 ================================================================
@@ -77,7 +77,7 @@ Roberts Space Industries or Cloud Imperium Games. Star Citizen, Roberts Space
 Industries, and all related images, trademarks, and game content are the
 property of Cloud Imperium Rights LLC and Cloud Imperium Games.
 
-WHAT'S NEW IN v4.3.1 (STABILITY, ACCURACY & GLANCE NAVIGATION)
+WHAT'S NEW IN v4.4.0 (STABILITY, ACCURACY & GLANCE NAVIGATION)
 ------------------------------------------------------------
 - Stable flight display: Fixed the Expanded pilot view jumping as vertical speed changed. Dashboard telemetry updates existing elements in place, and entry transitions run only when the view or mode changes. Near-zero vertical speed displays as 0.0.
 - Return to Glance: Expanded now has a large Glance button in the top bar and footer, including during quantum travel and standby. Both view choices are remembered.

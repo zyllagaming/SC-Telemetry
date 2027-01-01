@@ -994,22 +994,9 @@
     const armCls = a.armistice === true ? 'good' : a.armistice === false ? 'warn' : 'muted';
     const balText = validNum(a.uecBalance) ? Math.round(a.uecBalance).toLocaleString('en-US') + ' aUEC' : '—';
 
-    function mgGauge(lbl, val, unit, tone) {
-      return (
-        '<div class="mg-gauge">' +
-          '<div class="mg-g-lbl">' + esc(lbl) + '</div>' +
-          '<div class="mg-g-val ' + (tone || '') + '">' + esc(val) + (unit ? '<span class="mg-g-u">' + esc(unit) + '</span>' : '') + '</div>' +
-        '</div>'
-      );
-    }
-
-    const gauges =
-      mgGauge('HEALTH', pctText(hp), '', levelTone(hp)) +
-      mgGauge('BLOOD O₂', pctText(o2), '', levelTone(o2)) +
-      mgGauge('HEART RATE', validNum(vit.heartRate) ? String(Math.round(vit.heartRate)) : '—', validNum(vit.heartRate) ? 'BPM' : '', '') +
-      mgGauge('BODY TEMP', validNum(vit.tempC) ? num(vit.tempC, 1) : '—', validNum(vit.tempC) ? '°C' : '', (validNum(vit.tempC) && (vit.tempC < 35 || vit.tempC > 39)) ? 'warn' : '') +
-      mgGauge('INTOXICATION', zgBdlText(vit.intoxication), '', (validNum(vit.intoxication) && vit.intoxication >= 2) ? 'crit' : (validNum(vit.intoxication) && vit.intoxication >= 1) ? 'warn' : 'good') +
-      mgGauge('STAMINA', 'Not reported', '', 'muted');
+    const gauges = (typeof global.zgRenderVitalsTiles === 'function')
+      ? global.zgRenderVitalsTiles(vit, { compact: false })
+      : '';
 
     const atmoText = env.breathable === true ? 'BREATHABLE' : env.breathable === false ? 'UNBREATHABLE' : 'UNKNOWN';
     const atmoCls = env.breathable === true ? 'good' : env.breathable === false ? 'crit' : 'muted';
@@ -1053,7 +1040,7 @@
           '</div>' +
           '<div class="mg-col-right">' +
             '<section class="mg-card mg-health">' +
-              '<div class="mg-card-head"><span>BIOMETRICS</span><span class="mg-chip">MOBIGLAS VITALS</span></div>' +
+              '<div class="mg-card-head"><span>BIOMETRICS</span><span class="mg-head-chips"><span class="mg-chip mg-thresh-chip" title="Color states use app-defined thresholds (not game-reported): Health/O₂ <=50% low, <=25% crit; Temp <35/>39°C low, <33/>41°C crit; HR <50/>120 warn, <40/>150 crit; Intox BDL 1 warn, >=2 crit">APP THRESHOLD</span><span class="mg-chip">MOBIGLAS VITALS</span></span></div>' +
               '<div class="mg-health-body">' +
                 '<div class="mg-anat-wrap">' +
                   global.ZG_VEHICLES.renderMobiAnatomySVG(hp, false) +

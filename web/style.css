@@ -1156,7 +1156,6 @@ body.view-glance #themeSel,
 body.view-glance #hcBtn,
 body.view-glance #demoBtn,
 body.view-glance #quitBtn,
-body.view-glance #mmBadge,
 body.view-glance #modeBadge {
   display: none !important;
 }
@@ -2606,3 +2605,541 @@ button.gl-alert-bar.gl-alert-toggle {
 .mg-env-cell { display: flex; flex-direction: column; gap: 3px; }
 .mg-kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .mg-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+
+
+/* ============================================================================
+   v4.4.0: MASTER MODE BADGE, ON-RING SHIELDS, POWER OVERLAY & ANIMATED VITALS
+   ============================================================================ */
+
+/* 1. Master Mode Badge — dedicated SCM (blue) & NAV (purple) independent of --accent */
+#mmBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  padding: 2px 9px;
+  min-width: 48px;
+  border-radius: 4px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex: none;
+}
+.badge.mm-scm {
+  border-color: #38bdf8 !important;
+  color: #e0f2fe !important;
+  background: rgba(14, 165, 233, 0.28) !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+}
+.badge.mm-nav {
+  border-color: #c084fc !important;
+  color: #f3e8ff !important;
+  background: rgba(168, 85, 247, 0.28) !important;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.22);
+}
+.badge.mm-stealth {
+  border-color: #818cf8 !important;
+  color: #e0e7ff !important;
+  background: rgba(99, 102, 241, 0.24) !important;
+}
+.badge.mm-unknown {
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  color: rgba(148, 163, 184, 0.72) !important;
+  background: rgba(148, 163, 184, 0.08) !important;
+  box-shadow: none;
+}
+body.view-glance #mmBadge {
+  font-size: 15px;
+  padding: 3px 11px;
+  min-width: 56px;
+}
+body.view-glance.portrait #mmBadge {
+  font-size: 20px;
+  padding: 4px 14px;
+  min-width: 70px;
+}
+
+/* 2. On-Ring Shield Percents (Expanded & Glance) */
+.sh-ring-lbl {
+  font-family: var(--font-head);
+  font-size: 8.2px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.sh-ring-val {
+  font-family: var(--font-head);
+  font-size: 12.2px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.sh-ring-banner-txt {
+  font-family: var(--font-head);
+  font-size: 8.4px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.vc-svg-stage {
+  padding: 4px 8px;
+}
+.vc-svg {
+  aspect-ratio: 228 / 196;
+}
+.shield-layout-ring {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.shield-svg-ring {
+  width: 224px;
+  height: auto;
+  margin: 0 auto;
+}
+.shield-svg-ring .vc-svg-stage {
+  padding: 0;
+}
+.shield-svg-ring .vc-svg {
+  width: 100%;
+  height: auto;
+  max-height: 196px;
+}
+.shield-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+}
+.shield-bar-lg .bar-head {
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.shield-bar-lg .bar-head b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.shield-bar-lg .bar-track {
+  height: 14px;
+  border-radius: 5px;
+}
+.shield-layout-note {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+@media (max-width: 720px) {
+  .shield-layout-ring {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 3. Vehicle Power-State Overlay (Seated + Reported Powerplant) */
+#main {
+  position: relative;
+}
+.gl-footer {
+  position: relative;
+  z-index: 60;
+}
+.demo-pwr-btn {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+}
+.demo-pwr-btn.off {
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+}
+#powerOverlay.pwr-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+body.view-glance #powerOverlay.pwr-overlay {
+  bottom: 54px;
+}
+#powerOverlay[hidden] {
+  display: none !important;
+}
+#powerOverlay .pwr-offline-view,
+#powerOverlay .pwr-boot-view {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+#powerOverlay[data-phase="offline"] {
+  background: rgba(4, 7, 10, 0.88);
+  backdrop-filter: blur(2px);
+}
+#powerOverlay[data-phase="offline"] .pwr-offline-view {
+  display: flex;
+}
+.pwr-offline-tag {
+  font-family: var(--font-head);
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: rgba(148, 163, 184, 0.52);
+  text-transform: uppercase;
+}
+.pwr-offline-sub {
+  margin-top: 8px;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(148, 163, 184, 0.36);
+  text-transform: uppercase;
+}
+
+#powerOverlay[data-phase="booting"] {
+  background: rgba(4, 9, 13, 0.94);
+  backdrop-filter: blur(3px);
+}
+#powerOverlay[data-phase="booting"] .pwr-boot-view {
+  display: flex;
+}
+.pwr-boot-card {
+  width: min(440px, 86%);
+  padding: 24px 28px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: rgba(10, 17, 22, 0.95);
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.65);
+}
+.pwr-boot-head {
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.pwr-boot-sub {
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.pwr-boot-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 16px 0 14px;
+}
+.pwr-boot-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  transition: width 0.08s linear;
+}
+.pwr-boot-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pwr-boot-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(148, 163, 184, 0.55);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.pwr-boot-line.active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+.pwr-boot-line.ready {
+  color: var(--good);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+/* Soft power-down flicker: 2 gentle dips over 750ms (~2.6/s, well under 3 flashes/s) */
+@keyframes zgPowerSoftFlicker {
+  0%   { opacity: 0.15; }
+  22%  { opacity: 0.72; }
+  45%  { opacity: 0.34; }
+  72%  { opacity: 0.82; }
+  100% { opacity: 0.90; }
+}
+#powerOverlay[data-phase="flicker_off"] {
+  background: rgba(4, 7, 10, 0.92);
+  animation: zgPowerSoftFlicker 0.75s ease-in-out forwards;
+}
+#powerOverlay[data-phase="flicker_off"] .pwr-offline-view {
+  display: flex;
+  opacity: 0.65;
+}
+
+/* 4. On-Foot Animated Vitals Stack (Glance + Expanded) */
+.mg-head-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mg-thresh-chip {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.10);
+}
+.mg-health-body {
+  grid-template-columns: minmax(112px, 0.82fr) minmax(0, 1.38fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.mg-gauges-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.mg-vitals-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+.mg-vt-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid color-mix(in srgb, var(--vt-col, var(--accent)) 32%, transparent);
+  color: var(--vt-col, var(--accent));
+  min-width: 0;
+}
+.mg-vt-tile.vt-normal {
+  --vt-col: var(--accent);
+}
+.mg-vt-tile.vt-warn {
+  --vt-col: #f5c542;
+  background: rgba(245, 197, 66, 0.08);
+  border-color: rgba(245, 197, 66, 0.55);
+}
+.mg-vt-tile.vt-crit {
+  --vt-col: #ff5a5f;
+  background: rgba(255, 90, 95, 0.12);
+  border-color: rgba(255, 90, 95, 0.72);
+  animation: mgCritPulse 2.2s ease-in-out infinite;
+}
+.mg-vt-tile.vt-unrep {
+  --vt-col: rgba(148, 163, 184, 0.62);
+  background: rgba(148, 163, 184, 0.04);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+.mg-vt-unrep-row {
+  justify-content: space-between;
+  padding: 5px 10px;
+}
+.mg-vt-unrep-row .mg-vt-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(148, 163, 184, 0.72);
+}
+.mg-vt-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mg-vt-svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+.vt-ring-bg {
+  stroke: rgba(255, 255, 255, 0.10);
+}
+.vt-ring-fg {
+  stroke: currentColor;
+  transition: stroke-dashoffset 0.3s ease;
+}
+.mg-vt-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.mg-vt-lbl {
+  font-family: var(--font-head);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: #94a3b8;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.mg-vt-val {
+  font-family: var(--font-head);
+  font-size: 19px;
+  font-weight: 900;
+  color: #f8fafc;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mg-vt-tile.vt-warn .mg-vt-val { color: #fde047; }
+.mg-vt-tile.vt-crit .mg-vt-val { color: #ff8589; }
+.mg-vt-u {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-left: 3px;
+}
+
+/* Subtle idle animations for On-Foot Vitals icons */
+@keyframes mgCritPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.18); border-color: rgba(255, 90, 95, 0.65); }
+  50%      { box-shadow: 0 0 14px 1px rgba(255, 90, 95, 0.36); border-color: rgba(255, 90, 95, 0.95); }
+}
+@keyframes mgCrossBreathe {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.06); }
+}
+@keyframes mgTempGlow {
+  0%, 100% { opacity: 0.82; }
+  50%      { opacity: 1; }
+}
+@keyframes mgEcgSweep {
+  0%   { stroke-dashoffset: 96; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes mgO2Float {
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 1; }
+}
+@keyframes mgPillFloat {
+  0%, 100% { opacity: 0.86; }
+  50%      { opacity: 1; }
+}
+.vt-ic-breathe {
+  transform-origin: 26px 26px;
+  animation: mgCrossBreathe 3.2s ease-in-out infinite;
+}
+.vt-ic-temp-bulb {
+  animation: mgTempGlow 2.8s ease-in-out infinite;
+}
+.vt-ecg-trace {
+  stroke-dasharray: 26 70;
+  stroke-dashoffset: 0;
+  opacity: 0.4;
+}
+.vt-ecg-live .vt-ecg-trace {
+  opacity: 1;
+  animation: mgEcgSweep var(--ecg-dur, 1s) linear infinite;
+}
+.vt-ic-o2 {
+  animation: mgO2Float 3.4s ease-in-out infinite;
+}
+.vt-ic-pill {
+  animation: mgPillFloat 3.6s ease-in-out infinite;
+}
+
+/* Compact 720p landscape fit for On-Foot mobiGlas */
+@media (max-height: 760px) {
+  body.view-glance:not(.portrait) .mg-vitals-stack { gap: 4px; }
+  body.view-glance:not(.portrait) .mg-vt-tile { padding: 4px 8px; gap: 8px; }
+  body.view-glance:not(.portrait) .mg-vt-icon,
+  body.view-glance:not(.portrait) .mg-vt-svg { width: 32px; height: 32px; }
+  body.view-glance:not(.portrait) .mg-vt-val { font-size: 16px; }
+  body.view-glance:not(.portrait) .mg-anatomy-svg { height: 188px; }
+}
+
+/* Portrait 1080x1920 fit for On-Foot mobiGlas */
+body.view-glance.portrait .mg-health-body {
+  grid-template-columns: minmax(160px, 0.85fr) minmax(0, 1.35fr);
+  gap: 16px;
+}
+body.view-glance.portrait .mg-vitals-stack { gap: 10px; }
+body.view-glance.portrait .mg-vt-tile { padding: 9px 12px; gap: 12px; }
+body.view-glance.portrait .mg-vt-icon,
+body.view-glance.portrait .mg-vt-svg { width: 46px; height: 46px; }
+body.view-glance.portrait .mg-vt-val { font-size: 22px; }
+
+/* Expanded View Suit Biometrics Panel */
+.exp-bio-wrap {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.exp-bio-sil {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.exp-bio-sil .mg-anatomy-svg {
+  height: 215px;
+  width: auto;
+}
+.mg-vitals-stack.compact {
+  gap: 5px;
+}
+.mg-vitals-stack.compact .mg-vt-tile {
+  padding: 4px 8px;
+  gap: 8px;
+}
+.mg-vitals-stack.compact .mg-vt-icon,
+.mg-vitals-stack.compact .mg-vt-svg {
+  width: 32px;
+  height: 32px;
+}
+.mg-vitals-stack.compact .mg-vt-val {
+  font-size: 16px;
+}
+.exp-bio-sust {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Reduced motion: static icons, instant power transitions, zero flicker */
+@media (prefers-reduced-motion: reduce) {
+  .mg-vt-tile.vt-crit,
+  .vt-ic-breathe,
+  .vt-ic-temp-bulb,
+  .vt-ecg-live .vt-ecg-trace,
+  .vt-ic-o2,
+  .vt-ic-pill,
+  #powerOverlay[data-phase="flicker_off"] {
+    animation: none !important;
+  }
+  .vt-ring-fg,
+  .pwr-boot-fill,
+  #powerOverlay.pwr-overlay {
+    transition: none !important;
+  }
+}

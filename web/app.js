@@ -671,31 +671,21 @@
   }
 
   function shieldSVG(faces, level, v) {
-    const f = Array.isArray(faces) ? faces : [];
-    const wire = shipWireframeSVG(v);
-    let arcs = '';
-    if (f.length >= 4) {
-      arcs = ''
-        + '<path d="M 42 30 A 64 64 0 0 1 118 30" stroke="' + shieldColor(f[0]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>'
-        + '<path d="M 118 130 A 64 64 0 0 1 42 130" stroke="' + shieldColor(f[1]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>'
-        + '<path d="M 30 118 A 64 64 0 0 1 30 42" stroke="' + shieldColor(f[2]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>'
-        + '<path d="M 130 42 A 64 64 0 0 1 130 118" stroke="' + shieldColor(f[3]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>';
-    } else if (f.length === 2) {
-      arcs = ''
-        + '<path d="M 24 72 A 58 58 0 0 1 136 72" stroke="' + shieldColor(f[0]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>'
-        + '<path d="M 136 88 A 58 58 0 0 1 24 88" stroke="' + shieldColor(f[1]) + '" stroke-width="8" stroke-linecap="round" fill="none"/>';
-    } else {
-      const val = f.length === 1 ? f[0] : level;
-      arcs = '<circle cx="80" cy="80" r="64" stroke="' + shieldColor(val) + '" stroke-width="7" fill="none" stroke-dasharray="14 6"/>';
+    if (window.ZG_VEHICLES && typeof window.ZG_VEHICLES.renderConditionSVG === 'function') {
+      const res = window.ZG_VEHICLES.renderConditionSVG({
+        vehicle: v,
+        faces: faces,
+        level: level,
+        isGround: false,
+        compact: false
+      });
+      const noteTxt = res.matched
+        ? 'ILLUSTRATIVE OUTLINE · NOT COMPONENT DAMAGE'
+        : 'GENERIC SCHEMATIC · NOT AN EXACT CLASS OUTLINE';
+      return '<div class="shield-svg-box shield-svg-ring">' + res.html
+        + '<div class="wf-note" style="font-size:9px;letter-spacing:.08em;opacity:.55;text-align:center">' + noteTxt + '</div></div>';
     }
-    const exact = window.ZG_VEHICLES ? window.ZG_VEHICLES.resolve(v, '', false) : null;
-    const bodySvg = exact ? exact.svg : wire;
-    const noteTxt = exact && exact.matched
-      ? 'ILLUSTRATIVE OUTLINE · NOT COMPONENT DAMAGE'
-      : 'GENERIC SCHEMATIC · NOT AN EXACT CLASS OUTLINE';
-    return '<div class="shield-svg-box"><svg viewBox="0 0 160 160">'
-      + '<circle cx="80" cy="80" r="64" stroke="rgba(255,255,255,.07)" stroke-width="8" fill="none"/>'
-      + arcs + bodySvg + '</svg><div class="wf-note" style="font-size:9px;letter-spacing:.08em;opacity:.55;text-align:center">' + noteTxt + '</div></div>';
+    return '<div class="shield-svg-box"><svg viewBox="0 0 160 160">' + shipWireframeSVG(v) + '</svg></div>';
   }
 
   function shieldSectorReadouts(faces, level) {
@@ -890,15 +880,25 @@
         }
       },
       {
-        id: 'shields', title: 'Shields & Hull Integrity', sub: s => (s.vehicle && s.vehicle.shieldFaces && s.vehicle.shieldFaces.length === 4) ? '4-SECTOR ARRAY' : 'DEFENSE', span: 'c6',
+        id: 'shields', title: 'Shields & Hull Integrity', sub: s => {
+          const f = s.vehicle && Array.isArray(s.vehicle.shieldFaces) ? s.vehicle.shieldFaces : [];
+          if (f.length >= 4) return '4-SECTOR ARRAY';
+          if (f.length === 2) return '2-SECTOR ARRAY';
+          if (f.length === 1) return 'BUBBLE SHIELD';
+          return 'DEFENSE';
+        }, span: 'c6',
         render: s => {
           const v = s.vehicle || {};
-          return '<div class="shield-layout">'
+          const f = Array.isArray(v.shieldFaces) ? v.shieldFaces : [];
+          const layoutNote = (f.length === 0 && v.shieldLevel != null)
+            ? '<div class="shield-layout-note">LAYOUT NOT REPORTED</div>'
+            : (f.length === 0 && v.shieldLevel == null ? '<div class="shield-layout-note">SHIELDS NOT REPORTED</div>' : '');
+          return '<div class="shield-layout shield-layout-ring">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
-            + '<div style="display:flex;flex-direction:column;gap:8px">'
-            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel)
-            + bar('Total Shields', v.shieldLevel)
-            + bar('Hull Integrity', v.hull)
+            + '<div class="shield-bars-col">'
+            + '<div class="shield-bar-lg">' + bar('Total Shields', v.shieldLevel) + '</div>'
+            + '<div class="shield-bar-lg">' + bar('Hull Integrity', v.hull) + '</div>'
+            + layoutNote
             + '</div></div>';
         }
       },
@@ -1200,17 +1200,27 @@
         }
       },
       {
-        id: 'vitals', title: 'Suit Biometrics & Vitals', sub: () => 'BIOMETRICS', span: 'c6',
+        id: 'vitals', title: 'Suit Biometrics & Vitals', sub: () => 'APP THRESHOLD · BIOMETRICS', span: 'c6',
         render: s => {
           const vit = (s.actor && s.actor.vitals) || {};
-          return bar('Health', gPct(vit.health))
-            + bar('Blood Oxygen (O₂)', gPct(vit.oxygen))
+          const hp = gPct(vit.health);
+          const sil = (window.ZG_VEHICLES && typeof window.ZG_VEHICLES.renderMobiAnatomySVG === 'function')
+            ? window.ZG_VEHICLES.renderMobiAnatomySVG(hp, false)
+            : '';
+          const tiles = (typeof zgRenderVitalsTiles === 'function')
+            ? zgRenderVitalsTiles(vit, { compact: true })
+            : '';
+          return '<div class="exp-bio-wrap">'
+            + '<div class="exp-bio-sil">' + sil + '</div>'
+            + '<div class="exp-bio-tiles">' + tiles + '</div>'
+            + '</div>'
+            + '<div class="exp-bio-sust">'
             + bar('Nutrition (Hunger)', gPct(vit.hunger))
             + bar('Hydration (Thirst)', gPct(vit.thirst))
-            + '<div class="kv-grid g3">'
-            + kv('Heart Rate', vit.heartRate ? num(vit.heartRate, 0) + ' BPM' : '—', 'accent')
-            + kv('Body Temp', vit.tempC != null ? num(vit.tempC, 1) + ' °C' : '—')
-            + kv('Gravity / Atm', (vit.gravity != null ? num(vit.gravity, 2) + 'G' : '—') + ' · ' + (vit.pressure != null ? num(vit.pressure, 2) + ' atm' : '—'), 'sm')
+            + '</div>'
+            + '<div class="kv-grid g2" style="margin-top:6px">'
+            + kv('Gravity', vit.gravity != null ? num(vit.gravity, 2) + ' G' : '—', 'sm')
+            + kv('Pressure', vit.pressure != null ? num(vit.pressure, 2) + ' atm' : '—', 'sm')
             + '</div>';
         }
       },
@@ -1645,12 +1655,15 @@
       : [a && a.jurisdiction ? a.jurisdiction : 'Local Star Citizen 5.0 Telemetry', L.length ? L[L.length - 1] : ''].filter(Boolean).join(' · ');
 
     const mm = $('mmBadge');
-    if (mode !== 'ON_FOOT' && v && v.masterMode) {
-      mm.style.display = 'inline-block';
-      mm.textContent = expandedState('masterMode', v);
-      mm.className = 'badge ' + (v.masterMode === 'SCM' ? 'scm' : v.masterMode === 'STEALTH' ? 'stealth' : 'nav');
+    const mmInfo = zgMasterModeBadgeInfo(s, mode);
+    if (mmInfo.visible) {
+      mm.style.display = 'inline-flex';
+      mm.textContent = mmInfo.text;
+      mm.className = 'badge ' + mmInfo.cls;
+      mm.title = mmInfo.title;
     } else {
       mm.style.display = 'none';
+      mm.title = '';
     }
     const modeNames = {
       SPACESHIP: 'PILOT',
@@ -1724,7 +1737,7 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.3.1');
+    $('ribVer').textContent = 'v' + (s.version || '4.4.0');
 
     // Populate Settings modal session & diagnostics summary
     if ($('modalCredits')) $('modalCredits').textContent = (a && a.uecBalance != null) ? num(a.uecBalance, 0) + ' aUEC' : '— aUEC';
@@ -1770,6 +1783,111 @@
     updateStandbyOverlay(s, isDemo, live);
     updateQuantumOverlay(s);
     updateCautionPulse(s);
+    updatePowerOverlay(s, zgResolveContext(s));
+  }
+
+  // ---------- v4.4.0: Vehicle Power-State Overlay ----------
+  const powerCtrl = (typeof zgCreatePowerController === 'function') ? zgCreatePowerController() : null;
+  let demoPowerOverride = null; // null = follow scene, true/false = demo toggle override
+  let powerRaf = null;
+  let lastPowerSnap = null;
+  let lastPowerCtx = null;
+
+  function isReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function applyDemoPowerOverride(s) {
+    if (!s || s.source !== 'demo' || demoPowerOverride === null) return s;
+    if (!s.vehicle || !s.vehicle.power) return s;
+    return Object.assign({}, s, {
+      vehicle: Object.assign({}, s.vehicle, {
+        power: Object.assign({}, s.vehicle.power, { Powerplant: demoPowerOverride })
+      })
+    });
+  }
+
+  function updateDemoPowerButton(s, ctx) {
+    const btn = $('demoPowerBtn');
+    if (!btn) return;
+    const isDemo = Boolean(s && s.source === 'demo');
+    const inVeh = Boolean(ctx && ctx.mode !== 'ON_FOOT' && ctx.mode !== 'EVA' && ctx.mode !== 'STANDBY');
+    const hasPower = Boolean(s && s.vehicle && s.vehicle.power && typeof s.vehicle.power.Powerplant === 'boolean');
+    btn.hidden = !(isDemo && inVeh && hasPower);
+    if (!btn.hidden) {
+      const effective = demoPowerOverride !== null ? demoPowerOverride : s.vehicle.power.Powerplant;
+      btn.textContent = effective ? 'Power: ON' : 'Power: OFF';
+      btn.classList.toggle('off', !effective);
+    }
+  }
+
+  function paintPowerOverlay(state) {
+    const el = $('powerOverlay');
+    if (!el) return;
+    const phase = state ? state.phase : 'on';
+    el.dataset.phase = phase;
+    if (phase === 'on') {
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('pwr-dimmed', 'pwr-flicker');
+      return;
+    }
+    el.hidden = false;
+    el.setAttribute('aria-hidden', 'false');
+    document.body.classList.toggle('pwr-dimmed', phase === 'offline' || phase === 'booting');
+    document.body.classList.toggle('pwr-flicker', phase === 'flicker_off');
+    if (phase === 'booting') {
+      const fill = $('pwrBootFill');
+      if (fill) fill.style.width = Math.round((state.progress || 0) * 100) + '%';
+      const linesEl = $('pwrBootLines');
+      if (linesEl) {
+        const html = (state.lines || []).map((name, idx) => {
+          const ready = idx < (state.stepIndex || 0);
+          const active = idx === (state.stepIndex || 0);
+          return '<div class="pwr-boot-line ' + (ready ? 'ready' : active ? 'active' : '') + '">'
+            + '<span>' + esc(name) + '</span><b>' + (ready ? 'READY' : active ? 'INIT…' : 'WAIT') + '</b></div>';
+        }).join('');
+        zgPatchHTML(linesEl, html);
+      }
+    }
+  }
+
+  function tickPowerAnim() {
+    powerRaf = null;
+    if (!powerCtrl || !lastPowerSnap) return;
+    const effSnap = applyDemoPowerOverride(lastPowerSnap);
+    const st = powerCtrl.update(effSnap, lastPowerCtx, Date.now(), isReducedMotion());
+    paintPowerOverlay(st);
+    if (st.phase === 'booting' || st.phase === 'flicker_off') {
+      powerRaf = requestAnimationFrame(tickPowerAnim);
+    }
+  }
+
+  function updatePowerOverlay(s, ctx) {
+    lastPowerSnap = s;
+    lastPowerCtx = ctx;
+    updateDemoPowerButton(s, ctx);
+    if (!powerCtrl) return;
+    const effSnap = applyDemoPowerOverride(s);
+    const st = powerCtrl.update(effSnap, ctx, Date.now(), isReducedMotion());
+    paintPowerOverlay(st);
+    if ((st.phase === 'booting' || st.phase === 'flicker_off') && !powerRaf) {
+      powerRaf = requestAnimationFrame(tickPowerAnim);
+    } else if (st.phase !== 'booting' && st.phase !== 'flicker_off' && powerRaf) {
+      cancelAnimationFrame(powerRaf);
+      powerRaf = null;
+    }
+  }
+
+  if ($('demoPowerBtn')) {
+    $('demoPowerBtn').addEventListener('click', () => {
+      if (!lastPowerSnap || lastPowerSnap.source !== 'demo') return;
+      const cur = demoPowerOverride !== null
+        ? demoPowerOverride
+        : Boolean(lastPowerSnap.vehicle && lastPowerSnap.vehicle.power && lastPowerSnap.vehicle.power.Powerplant);
+      demoPowerOverride = !cur;
+      updatePowerOverlay(lastPowerSnap, lastPowerCtx || zgResolveContext(lastPowerSnap));
+    });
   }
 
   // ---------- Clean Shutdown Action ----------
@@ -1978,6 +2096,7 @@
 
   // Demo Mode Controls
   async function setDemo(on, scene) {
+    demoPowerOverride = null;
     let url = '/api/demo?on=' + (on ? '1' : '0');
     if (scene) url += '&scene=' + encodeURIComponent(scene);
     await fetch(url, { method: 'POST' });

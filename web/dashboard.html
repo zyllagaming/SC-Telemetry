@@ -123,6 +123,7 @@
   <button class="sc-btn" data-sc="salvage">Drake Salvage</button>
   <button class="sc-btn" data-sc="ursa">Ursa Rover</button>
   <button class="sc-btn" data-sc="onfoot">Exo-Suit</button>
+  <button id="demoPowerBtn" class="ctl demo-pwr-btn" type="button" title="Toggle simulated ship powerplant OFF / ON to preview power-down flicker and boot sequence" hidden>Power: ON</button>
   <select id="demoMoreSel" class="ctl" style="font-size:11px;padding:2px 6px">
     <option value="">All Ships…</option>
   </select>
@@ -143,6 +144,21 @@
   <div id="masterCaution" class="mc-banner" hidden></div>
   <div id="glanceRoot" class="glance-root"></div>
   <div id="grid" class="grid"></div>
+  <!-- Vehicle Power-State Overlay (Seated + Reported Powerplant Only; Never Blocks Topbar/Footer/Modals) -->
+  <div id="powerOverlay" class="pwr-overlay" data-phase="on" aria-hidden="true" hidden>
+    <div class="pwr-offline-view">
+      <div class="pwr-offline-tag">SYSTEMS OFFLINE</div>
+      <div class="pwr-offline-sub">VEHICLE POWERPLANT OFF · WAITING FOR FLIGHT POWER</div>
+    </div>
+    <div class="pwr-boot-view">
+      <div class="pwr-boot-card">
+        <div class="pwr-boot-head">INITIALIZING SYSTEMS</div>
+        <div class="pwr-boot-sub">DISPLAY POWER-ON SEQUENCE</div>
+        <div class="pwr-boot-track"><div id="pwrBootFill" class="pwr-boot-fill"></div></div>
+        <div id="pwrBootLines" class="pwr-boot-lines"></div>
+      </div>
+    </div>
+  </div>
 </main>
 
 <!-- Rotating Screenshot Standby & Loading Screen (Zylla Gaming Branded) -->

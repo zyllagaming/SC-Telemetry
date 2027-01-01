@@ -248,6 +248,66 @@ export async function runBrowserTests(check) {
     snap=fixture('anvil');await open('landscape','expanded');
     await click('#backToGlanceBtn');
     check('reduced motion suppresses view transition',await ev('!document.querySelector(".zg-anim-enter") && getComputedStyle(document.getElementById("glanceRoot")).animationName==="none"'));
+    // ---------- v4.4.0 real-browser integration tests ----------
+    await b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+
+    // 1. Master Mode badge in Glance and Expanded (SCM blue, NAV purple, unknown dimmed dash)
+    snap=fixture('anvil');snap.vehicle.masterMode='SCM';
+    await open('landscape','glance');await sleep(300);
+    check('Glance topbar shows SCM blue badge',await ev('document.getElementById("mmBadge").textContent==="SCM" && document.getElementById("mmBadge").classList.contains("mm-scm") && getComputedStyle(document.getElementById("mmBadge")).display!=="none"'));
+    snap=fixture('anvil');snap.vehicle.masterMode='NAVIGATION';
+    await sleep(300);
+    check('Glance topbar updates to NAV purple badge',await ev('document.getElementById("mmBadge").textContent==="NAV" && document.getElementById("mmBadge").classList.contains("mm-nav")'));
+    snap=fixture('anvil');snap.vehicle.masterMode='';
+    await sleep(300);
+    check('Glance topbar shows dimmed dash when masterMode unreported',await ev('document.getElementById("mmBadge").textContent==="—" && document.getElementById("mmBadge").classList.contains("mm-unknown")'));
+
+    // 2. Expanded Shields & Hull Integrity: on-ring percents, no separate 4 boxes
+    snap=fixture('anvil');
+    await open('landscape','expanded');await sleep(350);
+    check('Expanded shields panel puts per-face % on ring and removes 4 boxes',await ev('!document.querySelector(".shield-sectors") && !!document.querySelector("[data-shield-face=front]") && !!document.querySelector("[data-shield-face=stbd]") && document.querySelectorAll(".shield-bar-lg").length===2'));
+
+    // 3. Power-state overlay: first-load ON -> no boot, ON->OFF flicker -> offline, OFF->ON boot -> on, footer never blocked
+    snap=fixture('anvil');snap.vehicle.power={Powerplant:true};
+    await open('landscape','glance');await sleep(300);
+    check('Power first-load ON has no boot overlay',await ev('document.getElementById("powerOverlay").hidden===true'));
+    snap=fixture('anvil');snap.vehicle.power={Powerplant:false};
+    await sleep(200);
+    check('Power ON->OFF enters flicker_off',await ev('document.getElementById("powerOverlay").dataset.phase==="flicker_off"'));
+    await sleep(700);
+    check('Power flicker settles to offline with SYSTEMS OFFLINE',await ev('document.getElementById("powerOverlay").dataset.phase==="offline" && document.getElementById("powerOverlay").hidden===false'));
+    check('Power offline does not block Glance footer buttons',await ev('(()=>{const r=document.querySelector(".gl-foot-btn").getBoundingClientRect();const el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return Boolean(el && el.closest(".gl-foot-btn"));})()'));
+    snap=fixture('anvil');snap.vehicle.power={Powerplant:true};
+    await sleep(300);
+    check('Power OFF->ON shows Initializing Systems boot screen',await ev('document.getElementById("powerOverlay").dataset.phase==="booting" && document.getElementById("powerOverlay").textContent.includes("INITIALIZING SYSTEMS")'));
+    await sleep(2000);
+    check('Power boot finishes and reveals live dashboard',await ev('document.getElementById("powerOverlay").hidden===true && document.getElementById("powerOverlay").dataset.phase==="on"'));
+
+    // 4. On-Foot animated vitals + no DOM rebuild on steady 10 Hz ticks + viewport fit at 1280x720 and 1080x1920
+    snap=fixture('onfoot');
+    await open('landscape','glance');await sleep(350);
+    await ev('(window.__vtRef = document.querySelector("[data-vital-kind=heartRate]"), true)');
+    await sleep(450); // several 10 Hz SSE ticks
+    check('On-Foot vitals tile DOM node is preserved across steady ticks',await ev('document.querySelector("[data-vital-kind=heartRate]") === window.__vtRef'));
+    await b.send('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});
+    await sleep(200);
+    check('On-Foot vitals fits 1920x1080 landscape without overflow',await ev('document.documentElement.scrollWidth<=1922 && document.documentElement.scrollHeight<=1082'));
+    await b.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+    await sleep(250);
+    check('On-Foot vitals fits 1280x720 landscape without overflow',await ev('document.documentElement.scrollWidth<=1282 && document.documentElement.scrollHeight<=722'));
+    await b.send('Emulation.setDeviceMetricsOverride',{width:1080,height:1920,deviceScaleFactor:1,mobile:false});
+    await open('portrait','glance');await sleep(350);
+    check('On-Foot vitals fits 1080x1920 portrait without overflow',await ev('document.documentElement.scrollWidth<=1082 && document.documentElement.scrollHeight<=1922'));
+    await b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await sleep(150);
+    check('Reduced motion freezes On-Foot vitals animations',await ev('getComputedStyle(document.querySelector(".vt-ic-breathe")).animationName==="none" && getComputedStyle(document.querySelector(".vt-ecg-trace")).animationName==="none"'));
+    snap=fixture('anvil');snap.vehicle.power={Powerplant:false};
+    await b.send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+    await open('landscape','glance');await sleep(250);
+    snap=fixture('anvil');snap.vehicle.power={Powerplant:true};
+    await sleep(250);
+    check('Reduced motion skips power boot animation instantaneously',await ev('document.getElementById("powerOverlay").hidden===true && document.getElementById("powerOverlay").dataset.phase==="on"'));
+
     check('browser integration has no uncaught page errors',b.errors.length===0,b.errors.join(' | '));
   } catch(e) {
     check('browser integration completed',false,e.stack||String(e));
