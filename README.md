@@ -5,7 +5,12 @@
 
 ZG Telemetry Deck is a single, standalone Windows app. It reads Star Citizen's official local Telemetry API (`sc.game.telemetry.v1.GameTelemetryService.TelemetryStream` on `127.0.0.1:2942`) and shows live cockpit-style displays in your browser, on a side monitor, or as a transparent overlay in OBS Studio.
 
-Current version: **v4.4.0** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+Current version: **v4.4.1** · Tested against SC Alpha 5.0.0 / telemetry SDK sc-5.0.4
+
+## What's New in v4.4.1 (Glance Altitude & NAV Warnings)
+
+- **Altitude in Glance:** Portrait and landscape Glance views show altitude above sea level (**ALT ASL**) and radar altitude (**RADAR ALT (AGL)**), using the same telemetry and meter formatting as Expanded. Each readout appears only when the game reports that value, in a fixed position that does not shift the layout.
+- **Quieter NAV mode:** In NAV, warnings for intentionally disabled weapons and shields are suppressed in Glance and Expanded. Their panels use a neutral appearance and retain reported values. Other warnings remain visible. SCM and unknown modes keep the previous warning behavior.
 
 ## What's New in v4.4.0 (Master Mode Badge, On-Ring Shields, Power-State & Animated Vitals)
 

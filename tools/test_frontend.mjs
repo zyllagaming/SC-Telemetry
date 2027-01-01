@@ -576,6 +576,110 @@ console.log('\n--- v4.4.0: Master Mode Badge, On-Ring Shields, Power-State & Ani
     onFootGlance.includes('APP THRESHOLD') && onFootGlance.includes('mg-vitals-stack') && onFootGlance.includes('--ecg-dur:1s'));
 }
 
+console.log('v4.4.1 Glance altitude and NAV warnings');
+{
+  const fixtures = JSON.parse(fs.readFileSync(path.join(here, 'browser_fixtures.json'), 'utf8'));
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const make = mode => {
+    const s = clone(fixtures[mode === 'salvage' ? 'salvage' : mode === 'turret' ? 'turret' : 'anvil']);
+    if (mode === 'ground') s.vehicle.type = 'GROUND';
+    if (mode === 'mining') s.actor.operatorMode = 'MINING';
+    if (mode === 'quantum') s.vehicle.quantum = { state:'TRAVELING', dest:'microTech', remainKm:100, eta:10 };
+    return s;
+  };
+  const render = (s, mode) => {
+    const c = ctx.zgResolveContext(s);
+    if (mode === 'crew') c.mode = 'SEATED';
+    const box = { innerHTML:'' };
+    G.render(box, s, c, {});
+    return box.innerHTML;
+  };
+  const alt = (html, kind) => {
+    const m = html.match(new RegExp('<div id="glAlt-' + kind + '"[^>]*>(.*?)</div><div[^>]*>(.*?)</div></div>'));
+    return m ? (m[1] + ' ' + m[2]).replace(/<[^>]+>/g,'') : null;
+  };
+  for (const mode of ['pilot','salvage','turret','ground','crew','mining','quantum']) {
+    const s=make(mode), v=s.vehicle;
+    v.altitude=4280.4; v.radarAlt=1240.2;
+    let out=render(s,mode);
+    check(mode+' Glance shows reported ASL and AGL using Expanded meter formatting',
+      alt(out,'asl')==='ALT ASL 4,280m' && alt(out,'agl')==='RADAR ALT (AGL) 1,240m', JSON.stringify([alt(out,'asl'),alt(out,'agl')]));
+    v.altitude=0; v.radarAlt=0;
+    out=render(s,mode);
+    check(mode+' Glance preserves explicitly reported zero altitude',alt(out,'asl')==='ALT ASL 0m' && alt(out,'agl')==='RADAR ALT (AGL) 0m');
+    for(const missing of [null,undefined,NaN,Infinity,-Infinity,1000000,2000000,'','100']) {
+      v.altitude=missing; v.radarAlt=null;
+      out=render(s,mode);
+      check(mode+' Glance hides unavailable altitude '+String(missing),
+        !out.includes('glAlt-') && !/>ALT ASL<|>RADAR ALT \(AGL\)<|>ALTITUDE</.test(out));
+    }
+    delete v.altitude; delete v.radarAlt;
+    check(mode+' Glance hides absent altitude fields',!render(s,mode).includes('glAlt-'));
+    v.altitude=-25;
+    out=render(s,mode);
+    check(mode+' Glance shows ASL independently when radar is absent',alt(out,'asl')==='ALT ASL -25m' && alt(out,'agl')===null);
+    delete v.altitude; v.radarAlt=15000;
+    out=render(s,mode);
+    check(mode+' Glance shows radar independently in meters',alt(out,'asl')===null && alt(out,'agl')==='RADAR ALT (AGL) 15,000m');
+  }
+  for(const loco of ['ON_FOOT','EVA']) {
+    const s=make('pilot');
+    s.actor.locomotion=loco;
+    check(loco+' Glance hides altitude even with stale vehicle data',!renderGlance(s).includes('glAlt-'));
+  }
+  {
+    const s=make('pilot');s.vehicle=null;
+    check('seat without vehicle telemetry hides altitude',!renderGlance(s).includes('glAlt-'));
+  }
+
+  for(const mode of ['NAVIGATION','NAV','SCM',undefined,null,'','UNKNOWN','STEALTH']) {
+    const nav=mode==='NAVIGATION'||mode==='NAV';
+    for(const kind of ['pilot','salvage','turret','ground']) {
+      const s=make(kind),v=s.vehicle;
+      if(mode===undefined)delete v.masterMode;else v.masterMode=mode;
+      v.shieldLevel=0;v.shieldFaces=[0,0,0.4,1];
+      v.hull=0.2;v.h2=0.1;v.qtFuel=0.05;
+      v.annunciators=[
+        {name:'WPN',state:'major-flash'},{name:'SHLD',state:'minor'},
+        {name:'PWR',state:'major'},{name:'QDRV',state:'minor-flash'},
+        {name:'MISL',state:'minor'},{name:'FUEL',state:'major'}
+      ];
+      const before=JSON.stringify(s);
+      const out=renderGlance(s);
+      const banner=out.slice(0,out.indexOf('<div class="gl-zones-3')>=0?out.indexOf('<div class="gl-zones-3'):out.indexOf('<div class="gl-surface-grid'));
+      const suppressedAbsent=!banner.includes('WEAPONS WARNING')&&!banner.includes('SHIELDS CAUTION')&&!banner.includes('SHIELDS LOW');
+      const present=banner.includes('WEAPONS WARNING')&&banner.includes('SHIELDS CAUTION')&&banner.includes('SHIELDS LOW');
+      const others=['POWER WARNING','QUANTUM DRIVE CAUTION','MISSILE LOCK CAUTION','FUEL WARNING','HULL CRITICAL','HYDROGEN LOW','QUANTUM FUEL LOW'].every(t=>banner.includes(t));
+      const count=(nav?7:10)+' active';
+      check('Glance '+kind+' '+(mode===undefined?'missing mode':String(mode))+' filters only NAV weapon and shield alerts',
+        (nav?suppressedAbsent:present)&&others&&banner.includes(count),banner);
+      check('Glance '+kind+' '+(mode===undefined?'missing mode':String(mode))+' preserves telemetry values',JSON.stringify(s)===before && out.includes('0%'));
+      if(kind==='salvage') {
+        const cautions=(out.match(/<div class="gl-salv-anns">(.*?)<\/div>/)||[])[1]||'';
+        check('Salvage caution chips '+String(mode)+' follow master mode',
+          nav ? (!cautions.includes('WPN')&&!cautions.includes('SHLD')&&cautions.includes('PWR')) : (cautions.includes('WPN')&&cautions.includes('SHLD')));
+      }
+    }
+  }
+  {
+    const s=make('pilot'),v=s.vehicle;
+    v.shieldLevel=0.1;v.shieldFaces=[0.1,0.4,0.7,null];
+    const draw=()=>V.renderConditionSVG({vehicle:v,faces:v.shieldFaces,level:v.shieldLevel}).html;
+    v.masterMode='SCM';const scm=draw();
+    v.masterMode='NAVIGATION';const nav=draw();
+    check('NAV shield rings use neutral colors and retain reported percentages',
+      scm.includes('var(--crit')&&!nav.includes('var(--crit')&&!nav.includes('var(--warn')&&nav.includes('10%')&&nav.includes('40%')&&nav.includes('70%'));
+    v.masterMode='';check('unknown mode shield rings retain SCM warning colors',draw()===scm);
+    v.masterMode='NAVIGATION';v.annunciators=[{name:'WPN',state:'major'},{name:'SHLD',state:'major-flash'}];
+    s.actor.vitals={};s.actor.environment={};s.forceFeedback={};
+    const out=renderGlance(s);
+    check('NAV with only weapon and shield alerts shows no Glance warning count',out.includes('ALL REPORTED SYSTEMS NOMINAL')&&!out.includes(' active ·'));
+    s.status='stale';
+    check('NAV does not hide stale telemetry warning',renderGlance(s).includes('TELEMETRY STALE'));
+    check('NAV does not hide bridge disconnect warning',renderGlance(s,{bridgeConnected:false}).includes('BRIDGE CONNECTION LOST'));
+  }
+}
+
 const { runBrowserTests } = await import('./test_browser.mjs');
 await runBrowserTests(check);
 

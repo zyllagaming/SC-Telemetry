@@ -353,6 +353,17 @@ function zgMasterModeBadgeInfo(s, mode) {
   return { visible: true, text: '—', cls: 'mm-unknown', title: 'Master Mode: Not reported / Unknown' };
 }
 
+// ---------- v4.4.1: Intentional weapon/shield shutdown in NAV ----------
+function zgIsNav(v) {
+  if (!v) return false;
+  const badge = zgMasterModeBadgeInfo({ vehicle: v }, 'SPACESHIP');
+  return badge.visible && badge.text === 'NAV';
+}
+function zgNavSuppressedAnn(v, a) {
+  return Boolean(a && (a.name === 'WPN' || a.name === 'SHLD') && zgIsNav(v) &&
+    (a.state === 'major' || a.state === 'major-flash' || a.state === 'minor' || a.state === 'minor-flash'));
+}
+
 // ---------- v4.4.0: On-Foot Vitals Thresholds & Original Animated Tiles ----------
 // All color cutoffs below are APP THRESHOLDS (not game-reported severity states).
 const ZG_VITALS_THRESHOLDS = {

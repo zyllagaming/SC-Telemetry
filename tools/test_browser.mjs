@@ -308,6 +308,193 @@ export async function runBrowserTests(check) {
     await sleep(250);
     check('Reduced motion skips power boot animation instantaneously',await ev('document.getElementById("powerOverlay").hidden===true && document.getElementById("powerOverlay").dataset.phase==="on"'));
 
+    // v4.4.1: reported-only Glance altitude and stable DOM/layout.
+    await b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+    const update441=async()=>{
+      emit();
+      const seq=snap.seq;
+      const ok=await waitFor('window.__last && window.__last.seq >= '+seq);
+      await sleep(80);
+      if(!ok)throw new Error('Telemetry update was not received');
+    };
+    const readAlt=s=>{
+      const read=id=>{const e=document.getElementById(id);if(!e)return null;const r=e.getBoundingClientRect(),st=getComputedStyle(e);return {text:e.textContent,visible:st.display!=='none'&&st.visibility!=='hidden'&&r.width>0&&r.height>0};};
+      const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10);};
+      return {
+        asl:read('glAlt-asl'),agl:read('glAlt-agl'),
+        stable:[...document.querySelectorAll('#glanceRoot .gl-card,#glFlightSpeed,#glFlightVSI,#glanceRoot .gl-hdg-row,#glanceRoot .gl-drift-hero,#glanceRoot .gl-salv-ifcs-row')].map(rect),
+        text:document.getElementById('glanceRoot').innerText
+      };
+    };
+    const altState=()=>ev('('+readAlt.toString()+')()');
+    const sameRects=(a,b)=>a.length===b.length && a.every((r,i)=>r&&b[i]&&r.every((n,j)=>Math.abs(n-b[i][j])<0.6));
+    for(const [w,h,layout] of [[1920,1080,'landscape'],[1280,720,'landscape'],[1080,1920,'portrait']]) {
+      await b.viewport(w,h);
+      const label='v4.4.1 '+w+'x'+h+' '+layout;
+      for(const mode of ['pilot','salvage','ground','quantum']) {
+        snap=fixture(mode==='salvage'?'salvage':'anvil');
+        if(mode==='ground'){snap.vehicle.type='GROUND';snap.actor.operatorMode='';}
+        if(mode==='quantum'){snap.vehicle.quantum={state:'TRAVELING',dest:'microTech',remainKm:100,eta:10};}
+        snap.vehicle.altitude=4280;snap.vehicle.radarAlt=1240;
+        await open(layout,'glance');
+        if(mode==='quantum'){
+          // Reveal the underlying Glance instruments behind the quantum takeover for layout checks.
+          await ev('(document.getElementById("qtOverlay").style.display="none",true)');
+        }
+        await sleep(350);
+        const initial=await altState();
+        check(label+' '+mode+': reported altitudes are visible',
+          initial.asl?.visible && initial.asl.text==='ALT ASL4,280m' && initial.agl?.visible && initial.agl.text==='RADAR ALT (AGL)1,240m',JSON.stringify([initial.asl,initial.agl]));
+        await ev('(window.__a441=document.getElementById("glAlt-asl"),window.__g441=document.getElementById("glAlt-agl"),window.__s441=document.getElementById("glFlightSpeed"),window.__anim.length=0,true)');
+        const ticks=[];
+        for(const [a,g] of [[999,9],[1000,10],[999999,999999],[-25,0]]) {
+          snap.vehicle.altitude=a;snap.vehicle.radarAlt=g;
+          await update441();ticks.push(await altState());
+        }
+        const style441=await ev('(()=>{const es=[...document.querySelectorAll("#glanceRoot .gl-altitude")];return {same:document.getElementById("glAlt-asl")===window.__a441&&document.getElementById("glAlt-agl")===window.__g441,style:es.every(e=>{const c=e.closest(".gl-card").getBoundingClientRect(),r=e.getBoundingClientRect();return r.left>=c.left-0.5&&r.right<=c.right+0.5&&r.top>=c.top-0.5&&r.bottom<=c.bottom+0.5&&[...e.querySelectorAll(".gl-m-lbl,.gl-m-val")].every(x=>{const s=getComputedStyle(x),q=x.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(x);const t=range.getBoundingClientRect();return s.whiteSpace==="nowrap"&&s.fontVariantNumeric.includes("tabular-nums")&&q.right<=r.right+1&&t.right<=r.right+1&&x.scrollWidth<=x.clientWidth+1;});}),anim:window.__anim.filter(a=>a.target.includes("gl-altitude")||a.name==="zgFadeSlideIn")};})()');
+        check(label+' '+mode+': altitude ticks keep DOM nodes and fit on one line',
+          style441.same&&style441.style&&!style441.anim.length&&ticks[3].asl?.text==='ALT ASL-25m'&&ticks[3].agl?.text==='RADAR ALT (AGL)0m',JSON.stringify(style441));
+
+        snap.vehicle.altitude=null;snap.vehicle.radarAlt=321;
+        await update441();const onlyRadar=await altState();
+        snap.vehicle.altitude=654;snap.vehicle.radarAlt=null;
+        await update441();const onlyAsl=await altState();
+        check(label+' '+mode+': ASL and radar altitude appear independently',
+          !onlyRadar.asl&&onlyRadar.agl?.text==='RADAR ALT (AGL)321m'&&onlyAsl.asl?.text==='ALT ASL654m'&&!onlyAsl.agl);
+
+        delete snap.vehicle.altitude;snap.vehicle.radarAlt=null;
+        await update441();const absent=await altState();
+        check(label+' '+mode+': unreported altitude is removed without placeholders',
+          !absent.asl&&!absent.agl&&!/ALT ASL|RADAR ALT|ALTITUDE/.test(absent.text));
+        snap.vehicle.altitude=4280;snap.vehicle.radarAlt=1240;
+        await update441();const restored=await altState();
+        const states=[...ticks,onlyRadar,onlyAsl,absent,restored];
+        check(label+' '+mode+': showing, hiding, and ticking altitude does not shift layout',
+          restored.asl&&restored.agl&&states.every(x=>sameRects(initial.stable,x.stable)),
+          JSON.stringify({initial:initial.stable,changed:states.find(x=>!sameRects(initial.stable,x.stable))?.stable}));
+
+        if(mode==='pilot') {
+          await ev('(()=>{window.__mut441=0;window.__obs441=new MutationObserver(ms=>{for(const m of ms)if(m.type!=="attributes"||m.attributeName!=="style")window.__mut441++;});for(const id of ["glAlt-asl","glAlt-agl"])window.__obs441.observe(document.getElementById(id),{subtree:true,childList:true,characterData:true,attributes:true});return true;})()');
+          snap.vehicle.speed+=1;
+          await update441();await sleep(350);
+          const quiet=await ev('(()=>{window.__obs441.disconnect();return window.__mut441===0&&document.getElementById("glAlt-asl")===window.__a441||document.getElementById("glAlt-asl")&&window.__mut441===0;})()');
+          check(label+': unchanged altitude produces no DOM mutations',quiet);
+          if(w!==1280&&process.env.ZG_SCREENSHOTS==='1')await b.screenshot('/workspace/sc_telemetry_overlay/verify_v441_glance_altitude_'+layout+'.png');
+          snap.vehicle.altitude=1000000;snap.vehicle.radarAlt=1000000;
+          await update441();const sentinel=await altState();
+          check(label+': unavailable altitude sentinels stay hidden',!sentinel.asl&&!sentinel.agl);
+          if(layout==='portrait'&&process.env.ZG_SCREENSHOTS==='1')await b.screenshot('/workspace/sc_telemetry_overlay/verify_v441_glance_altitude_not_reported.png');
+          snap.actor.locomotion='ON_FOOT';snap.actor.operatorMode='';snap.vehicle=null;
+          await update441();const foot=await altState();
+          check(label+': on-foot view has no altitude',!foot.asl&&!foot.agl);
+        }
+      }
+    }
+
+    // v4.4.1: NAV suppresses only intentionally disabled weapons and shields.
+    const navFixture=()=>{
+      const s=fixture('anvil');
+      const v=s.vehicle;
+      v.shieldLevel=0;v.shieldFaces=[0,0,0,0];
+      v.power.Weapons=false;v.power['Shield Gen']=false;v.power['Shield Emit']=false;
+      v.hull=0.2;v.h2=0.1;v.qtFuel=0.05;
+      s.actor.vitals.health={cur:40,max:100};
+      v.annunciators=[
+        {name:'WPN',state:'major-flash'},{name:'SHLD',state:'minor-flash'},
+        {name:'PWR',state:'minor'},{name:'QDRV',state:'minor'},
+        {name:'FUEL',state:'minor'},{name:'MISL',state:'minor'}
+      ];
+      for(const x of s.weapons.weapons){x.powered=false;x.ready=false;}
+      return s;
+    };
+    for(const [w,h,layout] of [[1920,1080,'landscape'],[1080,1920,'portrait']]) {
+      await b.viewport(w,h);
+      snap=navFixture();
+      await open(layout,'glance');await sleep(300);
+      await ev('(window.__navRing=document.querySelector("#glanceRoot .vc-svg"),window.__navCard=document.querySelector("#glanceRoot .gl-zone-cond"),true)');
+      for(const mode of ['SCM','NAVIGATION','SCM','NAV',undefined,null,'UNKNOWN','STEALTH','NAVIGATION']) {
+        if(mode===undefined)delete snap.vehicle.masterMode;else snap.vehicle.masterMode=mode;
+        await update441();
+        const nav=mode==='NAVIGATION'||mode==='NAV';
+        const d=await ev('(()=>{const root=document.getElementById("glanceRoot"),banner=root.querySelector(".gl-alert-wrap");return {text:banner.innerText,meta:banner.querySelector(".gl-alert-meta")?.textContent,badge:document.getElementById("mmBadge").textContent,shield:root.querySelectorAll(".gl-cond-summary > span")[2]?.innerHTML,rings:[...root.querySelectorAll(".sh-ring-pill .sh-ring-val")].map(e=>({text:e.textContent,color:e.getAttribute("fill")})),same:window.__navRing===root.querySelector(".vc-svg")&&window.__navCard===root.querySelector(".gl-zone-cond")};})()');
+        const count=parseInt(d.meta||'0',10);
+        // Drawer content is hidden until opened; open it only for reading the complete alert list.
+        await click('#glanceRoot [data-act="alerts"]');
+        const full=await ev('document.querySelector("#glanceRoot .gl-alert-wrap").innerText');
+        await click('#glanceRoot [data-act="alerts"]');
+        const suppressed=['WEAPONS WARNING','SHIELDS CAUTION','SHIELDS LOW'];
+        const retained=['POWER CAUTION','QUANTUM DRIVE CAUTION','FUEL CAUTION','MISSILE LOCK CAUTION','HULL CRITICAL','HYDROGEN LOW','QUANTUM FUEL LOW','HEALTH'];
+        check('v4.4.1 '+layout+' Glance '+String(mode)+' warning behavior',
+          (nav?suppressed.every(t=>!full.includes(t)):suppressed.every(t=>full.includes(t)))&&
+          retained.every(t=>full.includes(t))&&count===(nav?8:11)&&
+          (!nav||d.badge==='NAV')&&
+          (nav?d.shield.includes('nav')||d.shield.includes('muted'):d.shield.includes('crit'))&&
+          d.rings.length===4&&d.rings.every(r=>r.text==='0%'&&(nav?!r.color.includes('--crit'):r.color.includes('--crit')))&&d.same,
+          JSON.stringify({...d,full,count}));
+        if(nav&&w===1920&&mode==='NAVIGATION'&&process.env.ZG_SCREENSHOTS==='1')
+          await b.screenshot('/workspace/sc_telemetry_overlay/verify_v441_nav_no_weapon_shield_warnings.png');
+      }
+
+      snap=navFixture();
+      await open(layout,'expanded');await sleep(300);
+      await ev('(window.__navPanels=[...document.querySelectorAll("#grid .panel")],true)');
+      for(const mode of ['SCM','NAVIGATION','SCM',undefined,null,'UNKNOWN','NAV']) {
+        if(mode===undefined)delete snap.vehicle.masterMode;else snap.vehicle.masterMode=mode;
+        await update441();
+        const nav=mode==='NAVIGATION'||mode==='NAV';
+        const d=await ev('(()=>{const mc=document.getElementById("masterCaution"),bar=[...document.querySelectorAll("#grid .bar-row")].find(e=>e.querySelector(".bar-top span")?.textContent.startsWith("Total Shields")),hull=[...document.querySelectorAll("#grid .bar-row")].find(e=>e.querySelector(".bar-top span")?.textContent==="Hull Integrity");const ann=[...document.querySelectorAll("#grid .ann")];return {mc:mc.innerText,hidden:mc.hidden,pulse:document.getElementById("cautionPulse").className,bar:bar?.innerText,barCls:bar?.querySelector("b")?.className,hull:hull?.querySelector("b")?.className,wp:ann.filter(e=>["WPN","SHLD"].includes(e.textContent)).map(e=>({cls:e.className,anim:getComputedStyle(e).animationName})),other:ann.filter(e=>["PWR","QTM","MISL"].includes(e.textContent)).map(e=>e.className),weapons:[...document.querySelectorAll("#grid .wpn-row .chip")].map(e=>({cls:e.className,text:e.textContent})),rings:[...document.querySelectorAll("#grid .sh-ring-pill .sh-ring-val")].map(e=>e.getAttribute("fill")),same:window.__navPanels.every(e=>e.isConnected)};})()');
+        check('v4.4.1 '+layout+' Expanded '+String(mode)+' warning behavior',
+          (nav?!/WEAPONS|SHIELDS/.test(d.mc):/WEAPONS/.test(d.mc)&&/SHIELDS/.test(d.mc))&&
+          ['POWER','Q-DRIVE','FUEL','MISSILE WARNING'].every(t=>d.mc.includes(t))&&
+          d.barCls===(nav?'muted nav-neutral':'crit')&&d.bar.includes('0%')&&d.hull==='crit'&&
+          d.wp.length>0&&d.wp.every(x=>nav?x.cls.includes('nav-neutral')&&x.anim==='none':/major|minor/.test(x.cls))&&
+          d.other.length>0&&d.other.every(x=>x.includes('minor'))&&
+          d.weapons.length>0&&d.weapons.every(x=>nav?x.cls.includes('nav-neutral')&&x.text==='OFF IN NAV':x.cls.includes('warn')&&x.text==='OFF')&&
+          d.rings.length>0&&d.rings.every(c=>nav?!c.includes('--crit'):c.includes('--crit'))&&d.same,
+          JSON.stringify(d));
+      }
+
+      snap=navFixture();
+      snap.vehicle.hull=1;snap.vehicle.annunciators=[{name:'WPN',state:'major'},{name:'SHLD',state:'major-flash'}];
+      await open(layout,'expanded');await sleep(250);
+      const onlyScm=await ev('({hidden:document.getElementById("masterCaution").hidden,pulse:document.getElementById("cautionPulse").className})');
+      snap.vehicle.masterMode='NAVIGATION';await update441();
+      const onlyNav=await ev('({hidden:document.getElementById("masterCaution").hidden,pulse:document.getElementById("cautionPulse").className})');
+      snap.vehicle.annunciators.push({name:'HIT',state:'major'});await update441();
+      const otherNav=await ev('({hidden:document.getElementById("masterCaution").hidden,pulse:document.getElementById("cautionPulse").className,text:document.getElementById("masterCaution").innerText})');
+      check('v4.4.1 '+layout+' master caution disappears only when all warnings are suppressed',
+        !onlyScm.hidden&&onlyNav.hidden&&onlyNav.pulse!=='crit'&&!otherNav.hidden&&otherNav.text.includes('HIT')&&(!onlyScm.pulse||otherNav.pulse==='crit'),
+        JSON.stringify({onlyScm,onlyNav,otherNav}));
+    }
+
+    await b.viewport(1920,1080);
+    for(const kind of ['turret','salvage','ground','mining']) {
+      snap=navFixture();
+      if(kind==='turret'){
+        const t=fixture('turret');
+        t.vehicle={...snap.vehicle,name:t.vehicle.name,className:t.vehicle.className,manufacturer:t.vehicle.manufacturer};
+        t.weapons=snap.weapons;
+        snap=t;
+        snap.actor.crewRole='GUNNER';snap.actor.operatorMode='TURRET';
+      }
+      if(kind==='salvage')snap.actor.operatorMode='SALVAGE';
+      if(kind==='mining')snap.actor.operatorMode='MINING';
+      if(kind==='ground'){snap.vehicle.type='GROUND';snap.actor.operatorMode='';}
+      snap.vehicle.masterMode='NAVIGATION';
+      await open(kind==='mining'?'portrait':'landscape','expanded');
+      await sleep(200);
+      const inspect='(()=>{const cells=[...document.querySelectorAll("#grid .sh-sec b,#grid .bar-row")];const shields=cells.filter(e=>e.matches(".sh-sec b")||/^(Host Shields|Shield Array|Shields|Total Shields)/.test(e.querySelector(".bar-top span")?.textContent||""));return {n:shields.length,bad:shields.filter(e=>e.matches(".crit,.warn")||e.querySelector(".crit,.warn")).length,weapons:[...document.querySelectorAll("#grid .wpn-row .chip")].map(e=>e.className)};})()';
+      const nav=await ev(inspect);
+      snap.vehicle.masterMode='SCM';await update441();
+      const scm=await ev(inspect);
+      check('v4.4.1 '+kind+' Expanded shield and weapon panels neutralize only in NAV',
+        nav.n>0&&nav.bad===0&&scm.bad>0&&(kind!=='turret'||(nav.weapons.every(c=>c.includes('nav-neutral'))&&scm.weapons.every(c=>c.includes('warn')))),
+        JSON.stringify({nav,scm}));
+    }
+    await b.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    snap=fixture('anvil');await open('landscape','glance');await sleep(150);
+    check('v4.4.1 reduced motion leaves altitude static',await ev('[...document.querySelectorAll("#glanceRoot .gl-altitude,#glanceRoot .gl-altitude *")].every(e=>{const s=getComputedStyle(e);return s.animationName==="none"&&(s.transitionDuration==="0s"||s.transitionDuration==="");})'));
+
     check('browser integration has no uncaught page errors',b.errors.length===0,b.errors.join(' | '));
   } catch(e) {
     check('browser integration completed',false,e.stack||String(e));

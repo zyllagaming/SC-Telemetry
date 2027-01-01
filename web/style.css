@@ -3143,3 +3143,142 @@ body.view-glance.portrait .mg-vt-val { font-size: 22px; }
     transition: none !important;
   }
 }
+
+
+/* ---------- v4.4.1: Glance altitude in fixed positions ---------- */
+body.view-glance .gl-flight-stack.gl-flight-fixed {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:repeat(5,minmax(0,1fr));
+  align-items:start;
+  gap:6px;
+}
+body.view-glance .gl-flight-fixed > * { min-width:0; }
+body.view-glance .gl-flight-fixed > #glFlightSpeed { grid-area:1 / 1; }
+body.view-glance .gl-flight-fixed > .gl-alt-asl { grid-area:2 / 1; }
+body.view-glance .gl-flight-fixed > .gl-alt-agl { grid-area:3 / 1; }
+body.view-glance .gl-flight-fixed > #glFlightVSI { grid-area:4 / 1; }
+body.view-glance .gl-flight-fixed > .gl-hdg-row { grid-area:5 / 1; align-self:end; }
+
+body.view-glance.portrait .gl-flight-stack.gl-flight-fixed {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:minmax(72px,72px) minmax(72px,72px);
+  gap:14px 20px;
+}
+body.view-glance.portrait .gl-flight-fixed > #glFlightSpeed { grid-area:1 / 1; }
+body.view-glance.portrait .gl-flight-fixed > .gl-alt-asl { grid-area:1 / 2; }
+body.view-glance.portrait .gl-flight-fixed > .gl-alt-agl { grid-area:1 / 3; }
+body.view-glance.portrait .gl-flight-fixed > #glFlightVSI { grid-area:2 / 1; }
+body.view-glance.portrait .gl-flight-fixed > .gl-hdg-row { grid-area:2 / 2 / 3 / 4; align-self:start; }
+
+body.view-glance .gl-altitude {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  animation:none;
+  transition:none;
+}
+body.view-glance .gl-altitude .gl-m-lbl,
+body.view-glance .gl-altitude .gl-m-val {
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;
+  animation:none;
+  transition:none;
+}
+body.view-glance .gl-altitude .gl-m-lbl { color:var(--accent); }
+
+/* Salvage keeps reserved, empty layout slots; no altitude content is rendered when absent. */
+body.view-glance .gl-zone-drift > .gl-alt-secondary {
+  flex:none;
+  width:100%;
+  height:45px;
+  margin-top:10px;
+  justify-content:center;
+}
+body.view-glance .gl-zone-drift .gl-altitude .gl-m-val { font-size:30px; line-height:1.1; }
+body.view-glance.portrait .gl-salvage .gl-zone-drift > .gl-alt-slot-agl { grid-column:2; grid-row:2; }
+body.view-glance.portrait .gl-salvage .gl-zone-drift > .gl-alt-slot-asl { grid-column:2; grid-row:3; }
+body.view-glance.portrait .gl-salvage .gl-zone-drift > .gl-alt-secondary { margin-top:0; height:67px; }
+body.view-glance.portrait .gl-salvage .gl-zone-drift .gl-altitude .gl-m-val { font-size:40px; line-height:1.1; }
+
+/* Surface, crew, and quantum views: reserve a fixed strip outside normal flow. */
+body.view-glance .gl-alt-secondary-card { position:relative; padding-bottom:76px; }
+body.view-glance .gl-secondary-altitudes {
+  position:absolute;
+  left:18px;
+  right:18px;
+  bottom:12px;
+  height:58px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  pointer-events:none;
+}
+body.view-glance .gl-secondary-altitudes > .gl-alt-asl { grid-area:1 / 1; }
+body.view-glance .gl-secondary-altitudes > .gl-alt-agl { grid-area:1 / 2; }
+body.view-glance .gl-secondary-altitudes .gl-m-val { font-size:25px; line-height:1.15; }
+body.view-glance.portrait .gl-alt-secondary-card { padding-bottom:100px; }
+body.view-glance.portrait .gl-secondary-altitudes { left:24px; right:24px; bottom:20px; height:72px; }
+body.view-glance.portrait .gl-secondary-altitudes .gl-m-lbl { font-size:17px; }
+body.view-glance.portrait .gl-secondary-altitudes .gl-m-val { font-size:40px; }
+
+@media (max-height:760px) and (min-width:1000px) {
+  body.view-glance:not(.portrait) .gl-flight-fixed .gl-altitude { gap:0; }
+  body.view-glance:not(.portrait) .gl-flight-fixed .gl-altitude .gl-m-val { font-size:36px; }
+}
+
+/* NAV: neutral presentation of intentionally disabled weapons and shields. */
+body .ann.nav-neutral,
+body .chip.nav-neutral {
+  background:var(--panel-alt);
+  border-color:var(--border);
+  color:var(--muted);
+  animation:none;
+  transition:none;
+  white-space:nowrap;
+}
+body .nav-neutral { color:var(--muted); animation:none; }
+body .bar-fill.nav-neutral-fill { background:var(--muted); }
+
+@media (prefers-reduced-motion:reduce) {
+  body.view-glance .gl-altitude,
+  body.view-glance .gl-altitude *,
+  .ann.nav-neutral,
+  .chip.nav-neutral {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+
+body.view-glance:not(.portrait) .gl-zone-drift > .gl-alt-secondary { height:52px; margin-top:16px; }
+body.view-glance:not(.portrait) .gl-zone-drift > .gl-hdg-row { margin-top:18px; }
+
+/* Keep narrow quantum altitude readouts readable without overlapping. */
+@media (max-width:1450px) {
+  body.view-glance:not(.portrait) .gl-zone-flight.gl-alt-secondary-card { padding-bottom:64px; }
+  body.view-glance:not(.portrait) .gl-zone-flight .gl-secondary-altitudes {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(2,24px);
+    height:48px;
+    gap:0;
+  }
+  body.view-glance:not(.portrait) .gl-zone-flight .gl-secondary-altitudes > .gl-alt-asl { grid-area:1 / 1; }
+  body.view-glance:not(.portrait) .gl-zone-flight .gl-secondary-altitudes > .gl-alt-agl { grid-area:2 / 1; }
+  body.view-glance:not(.portrait) .gl-zone-flight .gl-secondary-altitudes .gl-altitude {
+    flex-direction:row;
+    align-items:baseline;
+    justify-content:space-between;
+  }
+  body.view-glance:not(.portrait) .gl-zone-flight .gl-secondary-altitudes .gl-m-val { font-size:19px; }
+}
+.wpn-row .chip {
+  flex:none;
+  min-width:76px;
+  text-align:center;
+  white-space:nowrap;
+}
+.nav-shield-bar .bar-top span { white-space:nowrap; }

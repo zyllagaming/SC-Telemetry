@@ -1,5 +1,5 @@
 ================================================================
-  ZG TELEMETRY DECK v4.4.0 — STAR CITIZEN 5.0 LOCAL TELEMETRY
+  ZG TELEMETRY DECK v4.4.1 — STAR CITIZEN 5.0 LOCAL TELEMETRY
   an app brought to you by ZG. (and Grok)
   Made by the Community · Strictly Display-Only · Local-Only
 ================================================================
@@ -76,6 +76,11 @@ Independent, unofficial community project; neither endorsed nor supported by
 Roberts Space Industries or Cloud Imperium Games. Star Citizen, Roberts Space
 Industries, and all related images, trademarks, and game content are the
 property of Cloud Imperium Rights LLC and Cloud Imperium Games.
+
+WHAT'S NEW IN v4.4.1 (GLANCE ALTITUDE & NAV WARNINGS)
+------------------------------------------------------------
+- Altitude in Glance: Portrait and landscape Glance views show sea-level altitude (ALT ASL) and radar altitude (AGL) only when each value is reported. The readouts use fixed positions and the same meter formatting as Expanded.
+- NAV mode: Weapons and shields warnings caused by their intentional shutdown are suppressed in Glance and Expanded. Panels show neutral states without changing reported values. Other warnings remain visible; SCM and unknown modes keep their previous warnings.
 
 WHAT'S NEW IN v4.4.0 (STABILITY, ACCURACY & GLANCE NAVIGATION)
 ------------------------------------------------------------

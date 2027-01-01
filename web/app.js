@@ -441,6 +441,18 @@
   }
 
   // ---------- UI Component Helpers ----------
+  const shieldBar = (label, v) => {
+    if (!zgIsNav(v)) return bar(label, v.shieldLevel);
+    const ratio = v.shieldLevel;
+    const cls = levelCls(ratio);
+    if (cls !== 'warn' && cls !== 'crit') return bar(label, ratio);
+    const w = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    return '<div class="bar-row nav-shield-bar" title="Off in NAV">'
+      + '<div class="bar-top"><span>' + esc(label) + ' · Off in NAV</span><b class="muted nav-neutral">' + esc(pct(ratio)) + '</b></div>'
+      + '<div class="bar-track"><div class="bar-fill muted nav-neutral-fill" style="width:' + w + '%"></div></div>'
+      + '</div>';
+  };
+
   const kv = (k, v, cls='') =>
     '<div class="kv"><div class="kv-k">' + esc(k) + '</div><div class="kv-v ' + cls + '">' + esc(v) + '</div></div>';
 
@@ -688,11 +700,12 @@
     return '<div class="shield-svg-box"><svg viewBox="0 0 160 160">' + shipWireframeSVG(v) + '</svg></div>';
   }
 
-  function shieldSectorReadouts(faces, level) {
+  function shieldSectorReadouts(faces, level, v) {
     const f = Array.isArray(faces) ? faces : [];
     const cell = (lbl, val) => {
       const ok = val != null && !isNaN(val) && val >= 0;
-      const cls = ok ? levelCls(val) : '';
+      let cls = ok ? levelCls(val) : '';
+      if (zgIsNav(v) && (cls === 'crit' || cls === 'warn')) cls = 'muted nav-neutral';
       return '<div class="sh-sec"><span>' + lbl + '</span><b class="' + cls + '">' + (ok ? pct(val) : '—') + '</b></div>';
     };
     if (f.length >= 4) {
@@ -756,10 +769,16 @@
       const reported = map[k] && map[k] !== 'unknown' ? map[k] : 'nr';
       const st = (na.has(k) && reported === 'nr') || (na.has(k) && reported === 'off') ? 'na' : reported;
       const lbl = k === 'QDRV' ? 'QTM' : k;
+      if (zgNavSuppressedAnn(v, { name: k, state: st })) {
+        return '<div class="ann nav-neutral" title="Off in NAV" aria-label="' + esc(lbl) + ': Off in NAV">' + lbl + '</div>';
+      }
       return '<div class="ann ' + esc(st) + '">' + lbl + '</div>';
     }).join('') + '</div>';
   }
 
+  function navWeaponOff(v, x) {
+    return zgIsNav(v) && !x.ready && !x.powered;
+  }
   function powerGrid(pwr, v, snap) {
     if (!pwr) return '<div class="ct-empty">Power bus not reported</div>';
     const na = groundNA(v, snap);
@@ -896,7 +915,7 @@
           return '<div class="shield-layout shield-layout-ring">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
             + '<div class="shield-bars-col">'
-            + '<div class="shield-bar-lg">' + bar('Total Shields', v.shieldLevel) + '</div>'
+            + '<div class="shield-bar-lg">' + shieldBar('Total Shields', v) + '</div>'
             + '<div class="shield-bar-lg">' + bar('Hull Integrity', v.hull) + '</div>'
             + layoutNote
             + '</div></div>';
@@ -913,7 +932,7 @@
           const w = s.weapons || {};
           const cm = w.countermeasures || {};
           const wList = (w.weapons || []).slice(0, 4).map(x =>
-            '<div class="wpn-row ' + (x.group ? 'grp' : '') + '"><span>' + esc(x.name) + '</span><span class="chip ' + (x.ready ? 'on' : 'warn') + '" style="padding:1px 6px;font-size:10px">' + (x.ready ? 'RDY' : (x.powered ? 'CHRG' : 'OFF')) + '</span></div>'
+            '<div class="wpn-row ' + (x.group ? 'grp' : '') + '"><span>' + esc(x.name) + '</span><span class="chip ' + (x.ready ? 'on' : navWeaponOff(v, x) ? 'nav-neutral' : 'warn') + '" style="padding:1px 6px;font-size:10px">' + (x.ready ? 'RDY' : (x.powered ? 'CHRG' : navWeaponOff(v, x) ? 'OFF IN NAV' : 'OFF')) + '</span></div>'
           ).join('');
           return annGrid(v.annunciators, v, s)
             + '<div class="kv-grid g3">'
@@ -960,7 +979,7 @@
           const gf = (s.forceFeedback && s.forceFeedback.gunfire) || 0;
           const gfPct = Math.round(Math.max(0, Math.min(1, gf)) * 100);
           const wList = (w.weapons || []).map(x =>
-            '<div class="wpn-row ' + (x.group ? 'grp' : '') + '"><span>' + esc(x.name) + '</span><span class="chip ' + (x.ready ? 'on' : 'warn') + '" style="padding:1px 7px;font-size:10px">' + (x.ready ? 'RDY' : (x.powered ? 'CHRG' : 'OFF')) + '</span></div>'
+            '<div class="wpn-row ' + (x.group ? 'grp' : '') + '"><span>' + esc(x.name) + '</span><span class="chip ' + (x.ready ? 'on' : navWeaponOff(s.vehicle, x) ? 'nav-neutral' : 'warn') + '" style="padding:1px 7px;font-size:10px">' + (x.ready ? 'RDY' : (x.powered ? 'CHRG' : navWeaponOff(s.vehicle, x) ? 'OFF IN NAV' : 'OFF')) + '</span></div>'
           ).join('');
           return '<div class="turret-head-row">'
             + '<div><div class="big-lbl">ACTIVE TURRET PRESET</div><div class="turret-preset">' + esc(w.preset || 'MANNED TURRET') + '</div></div>'
@@ -989,8 +1008,8 @@
           return '<div class="shield-layout">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
             + '<div style="display:flex;flex-direction:column;gap:8px">'
-            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel)
-            + bar('Host Shields', v.shieldLevel)
+            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel, v)
+            + shieldBar('Host Shields', v)
             + bar('Host Hull', v.hull)
             + '</div></div>'
             + annGrid(v.annunciators, v, s)
@@ -1047,8 +1066,8 @@
           return '<div class="shield-layout">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
             + '<div style="display:flex;flex-direction:column;gap:8px">'
-            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel)
-            + bar('Shield Array', v.shieldLevel)
+            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel, v)
+            + shieldBar('Shield Array', v)
             + bar('Hull / Armor', v.hull)
             + '</div></div>'
             + annGrid(v.annunciators, v, s)
@@ -1096,8 +1115,8 @@
           return '<div class="shield-layout">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
             + '<div style="display:flex;flex-direction:column;gap:8px">'
-            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel)
-            + bar('Shields', v.shieldLevel)
+            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel, v)
+            + shieldBar('Shields', v)
             + bar('Hull', v.hull)
             + '</div></div>'
             + annGrid(v.annunciators, v, s);
@@ -1140,8 +1159,8 @@
           return '<div class="shield-layout">'
             + shieldSVG(v.shieldFaces, v.shieldLevel, v)
             + '<div style="display:flex;flex-direction:column;gap:8px">'
-            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel)
-            + bar('Shields', v.shieldLevel)
+            + shieldSectorReadouts(v.shieldFaces, v.shieldLevel, v)
+            + shieldBar('Shields', v)
             + bar('Hull', v.hull)
             + '</div></div>'
             + annGrid(v.annunciators, v, s);
@@ -1510,7 +1529,7 @@
     const el = $('masterCaution');
     const v = s.vehicle;
     const ffb = s.forceFeedback;
-    const anns = (v && v.annunciators) || [];
+    const anns = ((v && v.annunciators) || []).filter(a => !zgNavSuppressedAnn(v, a));
     const stall = Boolean(ffb && ffb.stickShaker > 0.05);
     const majors = anns.filter(a => a.state === 'major' || a.state === 'major-flash');
     const minors = anns.filter(a => a.state === 'minor' || a.state === 'minor-flash');
@@ -1612,10 +1631,10 @@
     const v = s.vehicle;
     const q = v && v.quantum;
     const ffb = s.forceFeedback;
-    const anns = (v && v.annunciators) || [];
+    const anns = ((v && v.annunciators) || []).filter(a => !zgNavSuppressedAnn(v, a));
     const hasMajor = anns.some(a => a.state === 'major' || a.state === 'major-flash');
     const stall = Boolean(ffb && ffb.stickShaker > 0.05);
-    const lowShield = v && v.shieldLevel != null && v.shieldLevel > 0 && v.shieldLevel < 0.25 && !(q && q.state === 'TRAVELING');
+    const lowShield = v && !zgIsNav(v) && v.shieldLevel != null && v.shieldLevel > 0 && v.shieldLevel < 0.25 && !(q && q.state === 'TRAVELING');
     const lowHull = v && v.hull != null && v.hull < 0.30;
     const qtReady = q && q.state !== 'TRAVELING' && q.spool >= 0.98 && q.calib >= 0.98;
     if (hasMajor || lowHull || stall) {
@@ -1737,7 +1756,7 @@
       ? num(g.serverFps, 1) + (g.serverHitches ? ' (' + g.serverHitches + 'h)' : '')
       : '—';
     $('ribShard').textContent = g.shard || '—';
-    $('ribVer').textContent = 'v' + (s.version || '4.4.0');
+    $('ribVer').textContent = 'v' + (s.version || '4.4.1');
 
     // Populate Settings modal session & diagnostics summary
     if ($('modalCredits')) $('modalCredits').textContent = (a && a.uecBalance != null) ? num(a.uecBalance, 0) + ' aUEC' : '— aUEC';

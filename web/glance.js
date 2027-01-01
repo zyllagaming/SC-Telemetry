@@ -506,7 +506,7 @@
     const anns = (v && Array.isArray(v.annunciators)) ? v.annunciators : [];
     for (let i = 0; i < anns.length; i++) {
       const an = anns[i];
-      if (!an || !an.state) continue;
+      if (!an || !an.state || zgNavSuppressedAnn(v, an)) continue;
       const nice = labelMap[an.name] || an.name;
       if (an.state === 'major' || an.state === 'major-flash') {
         crits.push({ text: nice + ' WARNING', src: GAME });
@@ -518,7 +518,7 @@
     if (v) {
       if (validNum(v.hull) && v.hull <= 0.25) crits.push({ text: 'HULL CRITICAL ' + pctText(v.hull), src: APP });
       else if (validNum(v.hull) && v.hull <= 0.50) warns.push({ text: 'HULL DAMAGED ' + pctText(v.hull), src: APP });
-      if (validNum(v.shieldLevel) && v.shieldLevel <= 0.20) warns.push({ text: 'SHIELDS LOW ' + pctText(v.shieldLevel), src: APP });
+      if (!zgIsNav(v) && validNum(v.shieldLevel) && v.shieldLevel <= 0.20) warns.push({ text: 'SHIELDS LOW ' + pctText(v.shieldLevel), src: APP });
       if (validNum(v.h2) && v.h2 <= 0.15) warns.push({ text: 'HYDROGEN LOW ' + pctText(v.h2), src: APP });
       if (validNum(v.qtFuel) && v.qtFuel <= 0.15) warns.push({ text: 'QUANTUM FUEL LOW ' + pctText(v.qtFuel), src: APP });
     }
@@ -649,15 +649,46 @@
     );
   }
 
+  function reportedAltitude(x) {
+    return validNum(x) && x < 1000000;
+  }
+
+  function altitudeReadout(kind, value) {
+    if (!reportedAltitude(value)) return '';
+    const asl = kind === 'asl';
+    const label = asl ? 'ALT ASL' : 'RADAR ALT (AGL)';
+    const title = asl ? 'Altitude above sea level' : 'Radar altitude above terrain';
+    const text = Number(value).toLocaleString('en-US', { maximumFractionDigits: 0, minimumFractionDigits: 0 });
+    return '<div id="glAlt-' + kind + '" class="gl-metric gl-altitude gl-alt-' + kind + '" title="' + title + '">' +
+      '<div class="gl-m-lbl">' + label + '</div>' +
+      '<div class="gl-m-val"><span>' + esc(text) + '</span><span class="gl-m-u">m</span></div>' +
+      '</div>';
+  }
+
+  function shieldTone(v) {
+    if (!v) return 'muted';
+    const tone = levelTone(v.shieldLevel);
+    return zgIsNav(v) && (tone === 'warn' || tone === 'crit') ? 'muted' : tone;
+  }
+
+  function shieldSummaryLabel(v) {
+    const off = zgIsNav(v) && ((v.power && (v.power['Shield Gen'] === false || v.power['Shield Emit'] === false)) ||
+      (Array.isArray(v.annunciators) && v.annunciators.some(a => zgNavSuppressedAnn(v, a) && a.name === 'SHLD')));
+    return off ? '<span title="Off in NAV">SHIELDS</span>' : 'SHIELDS';
+  }
+
+  function secondaryAltitudes(v) {
+    v = v || {};
+    const html = altitudeReadout('asl', v.altitude) + altitudeReadout('agl', v.radarAlt);
+    return html ? '<div id="glSecondaryAltitudes" class="gl-secondary-altitudes">' + html + '</div>' : '';
+  }
+
   // ---------- 1. SALVAGE STATION-KEEPING GLANCE ----------
   function renderSalvageGlanceBody(s, ctx, opts) {
     const v = s.vehicle || {};
     const a = s.actor || {};
     const c = a.contract || null;
     const drift = fmtDriftSpeed(v.speed);
-    const hasRadarAlt = validNum(v.radarAlt);
-    const altObj = hasRadarAlt ? fmtDistM(v.radarAlt) : fmtDistM(v.altitude);
-    const altLabel = hasRadarAlt ? 'RADAR ALT (AGL)' : 'ALTITUDE';
     const hdgText = validNum(v.heading)
       ? String(Math.round(((v.heading % 360) + 360) % 360)).padStart(3, '0') + '° ' + cardinal(v.heading)
       : 'HDG —';
@@ -711,7 +742,7 @@
     const hullText = pctText(v.hull);
     const shText = pctText(v.shieldLevel);
     const activeCautions = (Array.isArray(v.annunciators) ? v.annunciators : []).filter(function (an) {
-      return an && (an.state === 'minor' || an.state === 'minor-flash' || an.state === 'major' || an.state === 'major-flash');
+      return an && !zgNavSuppressedAnn(v, an) && (an.state === 'minor' || an.state === 'minor-flash' || an.state === 'major' || an.state === 'major-flash');
     });
     const cautionRow = activeCautions.length
       ? '<div class="gl-salv-anns">' + activeCautions.map(function (an) {
@@ -738,10 +769,8 @@
               '<span class="gl-salv-pill ' + coupledCls + '">' + esc(coupledText) + '</span>' +
               '<span class="gl-salv-pill ' + espCls + '">' + esc(espText) + '</span>' +
             '</div>' +
-            '<div class="gl-metric">' +
-              '<div class="gl-m-lbl">' + esc(altLabel) + '</div>' +
-              '<div class="gl-m-val sm">' + esc(altObj.v) + '<span class="gl-m-u">' + esc(altObj.u) + '</span></div>' +
-            '</div>' +
+            '<div id="glSalvAlt-asl" class="gl-metric gl-alt-secondary gl-alt-slot-asl">' + altitudeReadout('asl', v.altitude) + '</div>' +
+            '<div id="glSalvAlt-agl" class="gl-metric gl-alt-secondary gl-alt-slot-agl">' + altitudeReadout('agl', v.radarAlt) + '</div>' +
             '<div class="gl-hdg-row">' +
               '<div class="gl-hdg">' + esc(hdgText) + '</div>' +
               '<div class="gl-sub-chips">SALVAGE MODE</div>' +
@@ -754,7 +783,7 @@
             '<div class="gl-cond-summary">' +
               '<span>HULL <b class="' + levelTone(v.hull) + '">' + esc(hullText) + '</b></span>' +
               '<span class="gl-dot-sep">·</span>' +
-              '<span>SHIELDS <b class="' + levelTone(v.shieldLevel) + '">' + esc(shText) + '</b></span>' +
+              '<span>' + shieldSummaryLabel(v) + ' <b class="' + shieldTone(v) + '">' + esc(shText) + '</b></span>' +
             '</div>' +
             cautionRow +
           '</section>' +
@@ -785,9 +814,6 @@
     const v = s.vehicle || {};
     const a = s.actor || {};
     const sp = fmtSpeed(v.speed);
-    const hasRadarAlt = validNum(v.radarAlt);
-    const altObj = hasRadarAlt ? fmtDistM(v.radarAlt) : fmtDistM(v.altitude);
-    const altLabel = hasRadarAlt ? 'RADAR ALT (AGL)' : 'ALTITUDE';
     const vsi = validNum(v.vsi) ? v.vsi : null;
     const vsiCls = vsi == null ? '' : (vsi > 0.4 ? 'pos' : vsi < -0.4 ? 'neg' : '');
     const hdgText = validNum(v.heading)
@@ -826,15 +852,13 @@
       if (ctx.mode === 'MINING') zone1Title = 'MINING FLIGHT';
       else if (ctx.mode === 'TURRET') zone1Title = 'TURRET STATION';
       zone1Body =
-        '<div class="gl-metric">' +
+        '<div id="glFlightSpeed" class="gl-metric">' +
           '<div class="gl-m-lbl">SPEED</div>' +
           '<div class="gl-m-val">' + esc(sp.v) + '<span class="gl-m-u">' + esc(sp.u) + '</span></div>' +
         '</div>' +
-        '<div class="gl-metric">' +
-          '<div class="gl-m-lbl">' + esc(altLabel) + '</div>' +
-          '<div class="gl-m-val">' + esc(altObj.v) + '<span class="gl-m-u">' + esc(altObj.u) + '</span></div>' +
-        '</div>' +
-        '<div class="gl-metric">' +
+        altitudeReadout('asl', v.altitude) +
+        altitudeReadout('agl', v.radarAlt) +
+        '<div id="glFlightVSI" class="gl-metric">' +
           '<div class="gl-m-lbl">VERTICAL SPEED</div>' +
           '<div class="gl-m-val ' + vsiCls + '">' + (vsi != null ? zgVsiText(vsi, 1) : '—') + '<span class="gl-m-u">' + (vsi != null ? 'm/s' : '') + '</span></div>' +
         '</div>' +
@@ -867,9 +891,10 @@
       '<div class="gl-shell gl-cockpit" data-screen="cockpit">' +
         buildAlertBanner(s, ctx, opts) +
         '<div class="gl-zones-3">' +
-          '<section class="gl-card gl-zone-flight">' +
+          '<section class="gl-card gl-zone-flight' + (qtActive ? ' gl-alt-secondary-card' : '') + '">' +
             '<div class="gl-sec-lbl">' + esc(zone1Title) + '</div>' +
-            '<div class="gl-flight-stack">' + zone1Body + '</div>' +
+            '<div class="gl-flight-stack' + (qtActive ? '' : ' gl-flight-fixed') + '">' + zone1Body + '</div>' +
+            (qtActive ? secondaryAltitudes(v) : '') +
           '</section>' +
           '<section class="gl-card gl-zone-cond">' +
             '<div class="gl-sec-lbl">VEHICLE CONDITION</div>' +
@@ -877,7 +902,7 @@
             '<div class="gl-cond-summary">' +
               '<span>HULL <b class="' + levelTone(v.hull) + '">' + esc(hullText) + '</b></span>' +
               '<span class="gl-dot-sep">·</span>' +
-              '<span>SHIELDS <b class="' + levelTone(v.shieldLevel) + '">' + esc(shText) + '</b></span>' +
+              '<span>' + shieldSummaryLabel(v) + ' <b class="' + shieldTone(v) + '">' + esc(shText) + '</b></span>' +
             '</div>' +
             '<div class="gl-cond-note">' + esc(condNote) + '</div>' +
           '</section>' +
@@ -927,7 +952,7 @@
           '<span class="gl-dot-sep">·</span>' +
           '<span>HULL <b class="' + levelTone(v.hull) + '">' + esc(pctText(v.hull)) + '</b></span>' +
           '<span class="gl-dot-sep">·</span>' +
-          '<span>SHIELDS <b class="' + levelTone(v.shieldLevel) + '">' + esc(pctText(v.shieldLevel)) + '</b></span>' +
+          '<span>' + shieldSummaryLabel(v) + ' <b class="' + shieldTone(v) + '">' + esc(pctText(v.shieldLevel)) + '</b></span>' +
         '</div>' +
         '<div class="gl-bars-wrap" style="margin-top:10px">' + glBar('HYDROGEN', v.h2) + glBar('BOOST', v.boostReserve) + '</div>' +
         '<div class="gl-state-block" style="margin-top:8px">' +
@@ -945,8 +970,9 @@
       '<div class="gl-shell gl-surface" data-screen="surface">' +
         buildAlertBanner(s, ctx, opts) +
         '<div class="gl-surface-grid">' +
-          '<section class="gl-card gl-surf-cond">' +
+          '<section class="gl-card gl-surf-cond gl-alt-secondary-card">' +
             '<div class="gl-sec-lbl">' + esc(isCrew ? 'CREW STATION' : 'SURFACE VEHICLE') + '</div>' +
+            secondaryAltitudes(v) +
             condSvg.html +
             condDetails +
           '</section>' +
@@ -1070,6 +1096,11 @@
   }
 
   function buildBodyHtml(s, ctx, opts) {
+    const loco = s && s.actor && s.actor.locomotion;
+    if (s && s.vehicle && (loco === 'ON_FOOT' || loco === 'EVA')) {
+      // The player is not in the vehicle: ignore any remaining vehicle altitude.
+      s = Object.assign({}, s, { vehicle: Object.assign({}, s.vehicle, { altitude: null, radarAlt: null }) });
+    }
     if (ctx.mode === 'ON_FOOT' || ctx.mode === 'EVA') {
       return renderOnFootMobiGlasBody(s, ctx, opts);
     }

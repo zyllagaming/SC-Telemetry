@@ -303,6 +303,11 @@
       };
     }
 
+    const nav = typeof zgIsNav === 'function' && zgIsNav(opts.vehicle);
+    const shieldFaceColor = val => {
+      const color = faceColor(val);
+      return nav && isValidFace(val) && val <= 0.58 ? 'var(--muted, #94a3b8)' : color;
+    };
     let arcs = '';
     let svgLabels = '';
     const has4 = faces.length >= 4;
@@ -312,32 +317,32 @@
     if (has4) {
       // Standard 4-quadrant arcs at r=58 around (80,80): Front (top), Aft (bottom), Port (left), Stbd (right)
       arcs =
-        '<path d="M 45 34 A 58 58 0 0 1 115 34" stroke="' + faceColor(faces[0]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
-        '<path d="M 115 126 A 58 58 0 0 1 45 126" stroke="' + faceColor(faces[1]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
-        '<path d="M 34 115 A 58 58 0 0 1 34 45" stroke="' + faceColor(faces[2]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
-        '<path d="M 126 45 A 58 58 0 0 1 126 115" stroke="' + faceColor(faces[3]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
+        '<path d="M 45 34 A 58 58 0 0 1 115 34" stroke="' + shieldFaceColor(faces[0]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M 115 126 A 58 58 0 0 1 45 126" stroke="' + shieldFaceColor(faces[1]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M 34 115 A 58 58 0 0 1 34 45" stroke="' + shieldFaceColor(faces[2]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M 126 45 A 58 58 0 0 1 126 115" stroke="' + shieldFaceColor(faces[3]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
       if (!compact) {
         svgLabels =
-          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), faceColor(faces[0]), 58) +
-          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), faceColor(faces[1]), 58) +
-          ringPill('port', 10, 80, 'PORT', facePctText(faces[2]), faceColor(faces[2]), 54) +
-          ringPill('stbd', 150, 80, 'STBD', facePctText(faces[3]), faceColor(faces[3]), 54);
+          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), shieldFaceColor(faces[0]), 58) +
+          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), shieldFaceColor(faces[1]), 58) +
+          ringPill('port', 10, 80, 'PORT', facePctText(faces[2]), shieldFaceColor(faces[2]), 54) +
+          ringPill('stbd', 150, 80, 'STBD', facePctText(faces[3]), shieldFaceColor(faces[3]), 54);
       }
     } else if (has2) {
       arcs =
-        '<path d="M 27 72 A 58 58 0 0 1 133 72" stroke="' + faceColor(faces[0]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
-        '<path d="M 133 88 A 58 58 0 0 1 27 88" stroke="' + faceColor(faces[1]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
+        '<path d="M 27 72 A 58 58 0 0 1 133 72" stroke="' + shieldFaceColor(faces[0]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M 133 88 A 58 58 0 0 1 27 88" stroke="' + shieldFaceColor(faces[1]) + '" stroke-width="6.5" stroke-linecap="round" fill="none"/>';
       if (!compact) {
         svgLabels =
-          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), faceColor(faces[0]), 58) +
-          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), faceColor(faces[1]), 58);
+          ringPill('front', 80, 12, 'FRONT', facePctText(faces[0]), shieldFaceColor(faces[0]), 58) +
+          ringPill('aft', 80, 148, 'AFT', facePctText(faces[1]), shieldFaceColor(faces[1]), 58);
       }
     } else if (has1) {
       // BUBBLE SHIELD is reserved for exactly one reported shield face: single centered value on ring.
       const val = faces[0];
-      arcs = '<circle cx="80" cy="80" r="58" stroke="' + faceColor(val) + '" stroke-width="6" fill="none" stroke-dasharray="14 5"/>';
+      arcs = '<circle cx="80" cy="80" r="58" stroke="' + shieldFaceColor(val) + '" stroke-width="6" fill="none" stroke-dasharray="14 5"/>';
       if (!compact) {
-        svgLabels = ringPill('bubble', 80, 12, 'BUBBLE SHIELD', facePctText(val), faceColor(val), 106);
+        svgLabels = ringPill('bubble', 80, 12, 'BUBBLE SHIELD', facePctText(val), shieldFaceColor(val), 106);
       }
     } else if (level != null) {
       // Only aggregate shield health reported: neutral ring, layout unknown.

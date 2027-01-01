@@ -350,7 +350,7 @@ func TestAllKeyVehicleDemoScenes(t *testing.T) {
 	for _, sc := range []string{"anvil", "cyclone", "cyclone_seat", "ursa", "argo", "salvage", "aegis", "onfoot", "quantum", "turret"} {
 		sim := &demoSim{scene: sc}
 		s := sim.frame(time.Now())
-		if s.Version != "4.4.0" {
+		if s.Version != "4.4.1" {
 			t.Fatalf("scene %s version = %q, want 4.3.1", sc, s.Version)
 		}
 		if s.ResolvedMode == "" {
